@@ -1,0 +1,31 @@
+import { litersToGallons } from "@/src/calc/units";
+import type { Units } from "./form";
+
+export function fuelUnitLabel(units: Units): string {
+  return units === "gallons" ? "gal" : "L";
+}
+
+/** Format a liter amount in the chosen display units, to one decimal. */
+export function formatFuel(liters: number, units: Units): string {
+  if (!Number.isFinite(liters)) return "—";
+  const value = units === "gallons" ? litersToGallons(liters) : liters;
+  return value.toFixed(1);
+}
+
+/** Format a duration as "2h 41m" (or "41m" under an hour). */
+export function formatBigDuration(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds)) return "—";
+  const totalMinutes = Math.round(totalSeconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes - hours * 60;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+/** Format a duration as "mm:ss" (used for stint times). */
+export function formatMinSec(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds)) return "—";
+  const whole = Math.round(totalSeconds);
+  const minutes = Math.floor(whole / 60);
+  const seconds = whole - minutes * 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
