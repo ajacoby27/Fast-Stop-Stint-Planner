@@ -78,8 +78,8 @@ describe("planStints (fixed-lap, Example A)", () => {
     expect(plan.stints[1]).toMatchObject({ startLap: 31, endLap: 50 });
   });
   it("adds only the next stint's fuel at the stop (fuel to the end)", () => {
-    expect(plan.stints[0].fuelAddedL).toBe(0);   // start of race
-    expect(plan.stints[1].fuelAddedL).toBeCloseTo(60, 6); // 20 laps * 3 L
+    expect(plan.stints[0]!.fuelAddedL).toBe(0);   // start of race
+    expect(plan.stints[1]!.fuelAddedL).toBeCloseTo(60, 6); // 20 laps * 3 L
   });
   it("totals fuel as total laps * fuel per lap", () => {
     expect(plan.totalFuelL).toBeCloseTo(150, 6); // 50 * 3
@@ -102,5 +102,36 @@ describe("planStints (single stint, no stop)", () => {
     expect(plan.stints.map((s) => s.laps)).toEqual([25]);
     expect(plan.pitStops).toBe(0);
     expect(plan.finalStintFuelMarginLaps).toBe(5); // 30 - 25
+  });
+});
+
+describe("planStints feasibility", () => {
+  it("is infeasible when the tank cannot cover one lap", () => {
+    const plan = planStints({ ...base, tankCapacityL: 2, fuelPerLapL: 3 });
+    expect(plan.feasible).toBe(false);
+    expect(plan.stints).toHaveLength(0);
+    expect(plan.warnings.join(" ")).toMatch(/single lap/i);
+  });
+
+  it("is infeasible for a timed race shorter than one lap", () => {
+    const plan = planStints({
+      ...base,
+      race: { kind: "timed", durationS: 30 },
+      lapTimeS: 120,
+    });
+    expect(plan.feasible).toBe(false);
+    expect(plan.warnings.join(" ")).toMatch(/shorter than one lap/i);
+  });
+
+  it("timed Example C: 59 laps across two stints", () => {
+    const plan = planStints({
+      ...base,
+      race: { kind: "timed", durationS: 7200 },
+      lapTimeS: 120,
+    });
+    expect(plan.totalLaps).toBe(59);
+    expect(plan.stints.map((s) => s.laps)).toEqual([30, 29]);
+    expect(plan.pitStops).toBe(1);
+    expect(plan.finalStintFuelMarginLaps).toBe(1);
   });
 });
