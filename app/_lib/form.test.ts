@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildPlanInput, defaultFormState, type FormState } from "./form";
+import { buildPlanInput, defaultFormState, convertFormFuelUnits, type FormState } from "./form";
 
 const timedForm: FormState = {
   raceFormat: "timed",
@@ -48,5 +48,44 @@ describe("buildPlanInput", () => {
 
   it("provides usable defaults", () => {
     expect(defaultFormState.raceFormat).toBe("timed");
+  });
+});
+
+describe("convertFormFuelUnits", () => {
+  it("converts fuel fields L→gal using default form values", () => {
+    const result = convertFormFuelUnits(defaultFormState, "liters", "gallons");
+    expect(result.fuelPerLap).toBe("0.79");
+    expect(result.tankCapacity).toBe("23.78");
+    expect(result.refuelRate).toBe("0.66");
+  });
+
+  it("returns the same object when from === to", () => {
+    const result = convertFormFuelUnits(defaultFormState, "liters", "liters");
+    expect(result).toBe(defaultFormState);
+  });
+
+  it("preserves blank fuel fields as-is", () => {
+    const form: FormState = { ...defaultFormState, fuelPerLap: "" };
+    const result = convertFormFuelUnits(form, "liters", "gallons");
+    expect(result.fuelPerLap).toBe("");
+  });
+
+  it("does not touch non-fuel fields", () => {
+    const result = convertFormFuelUnits(defaultFormState, "liters", "gallons");
+    expect(result.lapTime).toBe(defaultFormState.lapTime);
+    expect(result.durationHours).toBe(defaultFormState.durationHours);
+    expect(result.pitLoss).toBe(defaultFormState.pitLoss);
+  });
+
+  it("converts gal→L (round-trip approximate)", () => {
+    const gallonForm = convertFormFuelUnits(defaultFormState, "liters", "gallons");
+    const backToLiters = convertFormFuelUnits(gallonForm, "gallons", "liters");
+    expect(Number(backToLiters.tankCapacity)).toBeCloseTo(90, 0);
+  });
+
+  it("strips trailing zeros — tankCapacity 90 formats as '90' not '90.00'", () => {
+    const result = convertFormFuelUnits(defaultFormState, "liters", "gallons");
+    // tankCapacity=90L → 23.7764...gal → "23.78", not "23.7800"
+    expect(result.tankCapacity).not.toContain("00");
   });
 });

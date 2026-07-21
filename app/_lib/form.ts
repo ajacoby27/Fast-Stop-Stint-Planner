@@ -1,4 +1,4 @@
-import { gallonsToLiters } from "@/src/calc/units";
+import { gallonsToLiters, litersToGallons } from "@/src/calc/units";
 import { parseLapTime } from "@/src/calc/units";
 import type { PlanInput } from "@/src/calc/types";
 
@@ -33,6 +33,36 @@ export const defaultFormState: FormState = {
   tyreChange: "30",
   tyreLife: "",
 };
+
+/** Format a converted fuel number: 2 decimals, strip trailing zeros and trailing dot. */
+function formatConverted(n: number): string {
+  const s = n.toFixed(2);
+  return s.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+}
+
+const FUEL_FIELDS = ["fuelPerLap", "tankCapacity", "refuelRate"] as const;
+type FuelField = (typeof FUEL_FIELDS)[number];
+
+/**
+ * Convert the three fuel fields in a FormState from one unit system to another.
+ * If from === to, returns the same object reference unchanged.
+ * Blank / non-numeric values are left as-is.
+ */
+export function convertFormFuelUnits(
+  form: FormState,
+  from: Units,
+  to: Units,
+): FormState {
+  if (from === to) return form;
+  const convert = from === "liters" ? litersToGallons : gallonsToLiters;
+  const patch: Partial<Record<FuelField, string>> = {};
+  for (const field of FUEL_FIELDS) {
+    const n = Number(form[field]);
+    const raw = form[field];
+    patch[field] = raw.trim() !== "" && Number.isFinite(n) ? formatConverted(convert(n)) : raw;
+  }
+  return { ...form, ...patch };
+}
 
 /** Convert a fuel-quantity field from the displayed units into liters. */
 function toLiters(value: string, units: Units): number {

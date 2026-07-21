@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { defaultFormState, buildPlanInput, type FormState, type Units } from "@/app/_lib/form";
+import { defaultFormState, buildPlanInput, convertFormFuelUnits, type FormState, type Units } from "@/app/_lib/form";
+import { segButtonClass } from "@/app/_lib/format";
 import { planStints } from "@/src/calc/engine";
 import PlannerForm from "@/app/_components/PlannerForm";
 import ResultsPanel from "@/app/_components/ResultsPanel";
@@ -15,6 +16,11 @@ export default function Home() {
   const onChange = (patch: Partial<FormState>) =>
     setForm((prev) => ({ ...prev, ...patch }));
 
+  const onUnitsChange = (next: Units) => {
+    setForm((prev) => convertFormFuelUnits(prev, units, next));
+    setUnits(next);
+  };
+
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-8">
       <header className="mb-6 flex items-center justify-between">
@@ -26,11 +32,8 @@ export default function Home() {
             <button
               key={u}
               type="button"
-              onClick={() => setUnits(u)}
-              className={
-                "px-3 py-1 text-sm " +
-                (units === u ? "bg-emerald-600 text-white" : "bg-neutral-800 text-neutral-300")
-              }
+              onClick={() => onUnitsChange(u)}
+              className={segButtonClass(units === u)}
             >
               {u === "liters" ? "L" : "gal"}
             </button>
