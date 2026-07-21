@@ -20,3 +20,13 @@ export function formatLapTime(totalSeconds: number): string {
   const secStr = sec.toFixed(3).padStart(6, "0");
   return `${min}:${secStr}`;
 }
+
+const LITERS_PER_US_GALLON = 3.785411784;
+
+export function litersToGallons(liters: number): number {
+  return liters / LITERS_PER_US_GALLON;
+}
+
+export function gallonsToLiters(gallons: number): number {
+  return gallons * LITERS_PER_US_GALLON;
+}
