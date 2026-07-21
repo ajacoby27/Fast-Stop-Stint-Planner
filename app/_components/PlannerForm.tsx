@@ -1,0 +1,156 @@
+"use client";
+
+import type { FormState, Units } from "@/app/_lib/form";
+import { fuelUnitLabel } from "@/app/_lib/format";
+
+interface Props {
+  form: FormState;
+  units: Units;
+  onChange: (patch: Partial<FormState>) => void;
+}
+
+const fieldClass =
+  "w-full rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-neutral-100 " +
+  "focus:outline-none focus:border-emerald-500";
+const labelClass = "block text-xs uppercase tracking-wide text-neutral-400 mb-1";
+
+export default function PlannerForm({ form, units, onChange }: Props) {
+  const fuel = fuelUnitLabel(units);
+  return (
+    <div className="space-y-4">
+      {/* Race format toggle */}
+      <div className="inline-flex rounded overflow-hidden border border-neutral-700">
+        {(["timed", "fixed-lap"] as const).map((fmt) => (
+          <button
+            key={fmt}
+            type="button"
+            onClick={() => onChange({ raceFormat: fmt })}
+            className={
+              "px-3 py-1 text-sm " +
+              (form.raceFormat === fmt
+                ? "bg-emerald-600 text-white"
+                : "bg-neutral-800 text-neutral-300")
+            }
+          >
+            {fmt === "timed" ? "Timed" : "Fixed lap"}
+          </button>
+        ))}
+      </div>
+
+      {form.raceFormat === "timed" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelClass}>Duration (h)</label>
+            <input
+              className={fieldClass}
+              inputMode="numeric"
+              value={form.durationHours}
+              onChange={(e) => onChange({ durationHours: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Duration (m)</label>
+            <input
+              className={fieldClass}
+              inputMode="numeric"
+              value={form.durationMinutes}
+              onChange={(e) => onChange({ durationMinutes: e.target.value })}
+            />
+          </div>
+        </div>
+      ) : (
+        <div>
+          <label className={labelClass}>Race laps</label>
+          <input
+            className={fieldClass}
+            inputMode="numeric"
+            value={form.laps}
+            onChange={(e) => onChange({ laps: e.target.value })}
+          />
+        </div>
+      )}
+
+      <div>
+        <label className={labelClass}>Average lap time (m:ss.mmm)</label>
+        <input
+          className={fieldClass}
+          value={form.lapTime}
+          onChange={(e) => onChange({ lapTime: e.target.value })}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className={labelClass}>Fuel / lap ({fuel})</label>
+          <input
+            className={fieldClass}
+            inputMode="decimal"
+            value={form.fuelPerLap}
+            onChange={(e) => onChange({ fuelPerLap: e.target.value })}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Tank ({fuel})</label>
+          <input
+            className={fieldClass}
+            inputMode="decimal"
+            value={form.tankCapacity}
+            onChange={(e) => onChange({ tankCapacity: e.target.value })}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Pit-lane loss (s)</label>
+          <input
+            className={fieldClass}
+            inputMode="decimal"
+            value={form.pitLoss}
+            onChange={(e) => onChange({ pitLoss: e.target.value })}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Refuel rate ({fuel}/s)</label>
+          <input
+            className={fieldClass}
+            inputMode="decimal"
+            value={form.refuelRate}
+            onChange={(e) => onChange({ refuelRate: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded border border-neutral-800 p-3">
+        <label className="flex items-center gap-2 text-sm text-neutral-200">
+          <input
+            type="checkbox"
+            checked={form.changeTyres}
+            onChange={(e) => onChange({ changeTyres: e.target.checked })}
+            className="accent-emerald-500"
+          />
+          Change tyres at stops
+        </label>
+        {form.changeTyres && (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelClass}>Tyre change (s)</label>
+              <input
+                className={fieldClass}
+                inputMode="decimal"
+                value={form.tyreChange}
+                onChange={(e) => onChange({ tyreChange: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Tyre life (laps, optional)</label>
+              <input
+                className={fieldClass}
+                inputMode="numeric"
+                value={form.tyreLife}
+                onChange={(e) => onChange({ tyreLife: e.target.value })}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
