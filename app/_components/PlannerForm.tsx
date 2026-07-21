@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormState, Units } from "@/app/_lib/form";
-import { fuelUnitLabel } from "@/app/_lib/format";
+import { fuelUnitLabel, segButtonClass } from "@/app/_lib/format";
 
 interface Props {
   form: FormState;
@@ -25,12 +25,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
             key={fmt}
             type="button"
             onClick={() => onChange({ raceFormat: fmt })}
-            className={
-              "px-3 py-1 text-sm " +
-              (form.raceFormat === fmt
-                ? "bg-emerald-600 text-white"
-                : "bg-neutral-800 text-neutral-300")
-            }
+            className={segButtonClass(form.raceFormat === fmt)}
           >
             {fmt === "timed" ? "Timed" : "Fixed lap"}
           </button>
@@ -40,8 +35,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
       {form.raceFormat === "timed" ? (
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelClass}>Duration (h)</label>
+            <label htmlFor="durationHours" className={labelClass}>Duration (h)</label>
             <input
+              id="durationHours"
               className={fieldClass}
               inputMode="numeric"
               value={form.durationHours}
@@ -49,8 +45,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
             />
           </div>
           <div>
-            <label className={labelClass}>Duration (m)</label>
+            <label htmlFor="durationMinutes" className={labelClass}>Duration (m)</label>
             <input
+              id="durationMinutes"
               className={fieldClass}
               inputMode="numeric"
               value={form.durationMinutes}
@@ -60,8 +57,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
         </div>
       ) : (
         <div>
-          <label className={labelClass}>Race laps</label>
+          <label htmlFor="laps" className={labelClass}>Race laps</label>
           <input
+            id="laps"
             className={fieldClass}
             inputMode="numeric"
             value={form.laps}
@@ -71,8 +69,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
       )}
 
       <div>
-        <label className={labelClass}>Average lap time (m:ss.mmm)</label>
+        <label htmlFor="lapTime" className={labelClass}>Average lap time (m:ss.mmm)</label>
         <input
+          id="lapTime"
           className={fieldClass}
           value={form.lapTime}
           onChange={(e) => onChange({ lapTime: e.target.value })}
@@ -81,8 +80,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass}>Fuel / lap ({fuel})</label>
+          <label htmlFor="fuelPerLap" className={labelClass}>Fuel / lap ({fuel})</label>
           <input
+            id="fuelPerLap"
             className={fieldClass}
             inputMode="decimal"
             value={form.fuelPerLap}
@@ -90,8 +90,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label className={labelClass}>Tank ({fuel})</label>
+          <label htmlFor="tankCapacity" className={labelClass}>Tank ({fuel})</label>
           <input
+            id="tankCapacity"
             className={fieldClass}
             inputMode="decimal"
             value={form.tankCapacity}
@@ -99,8 +100,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label className={labelClass}>Pit-lane loss (s)</label>
+          <label htmlFor="pitLoss" className={labelClass}>Pit-lane loss (s)</label>
           <input
+            id="pitLoss"
             className={fieldClass}
             inputMode="decimal"
             value={form.pitLoss}
@@ -108,8 +110,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label className={labelClass}>Refuel rate ({fuel}/s)</label>
+          <label htmlFor="refuelRate" className={labelClass}>Refuel rate ({fuel}/s)</label>
           <input
+            id="refuelRate"
             className={fieldClass}
             inputMode="decimal"
             value={form.refuelRate}
@@ -131,8 +134,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
         {form.changeTyres && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Tyre change (s)</label>
+              <label htmlFor="tyreChange" className={labelClass}>Tyre change (s)</label>
               <input
+                id="tyreChange"
                 className={fieldClass}
                 inputMode="decimal"
                 value={form.tyreChange}
@@ -140,8 +144,9 @@ export default function PlannerForm({ form, units, onChange }: Props) {
               />
             </div>
             <div>
-              <label className={labelClass}>Tyre life (laps, optional)</label>
+              <label htmlFor="tyreLife" className={labelClass}>Tyre life (laps, optional)</label>
               <input
+                id="tyreLife"
                 className={fieldClass}
                 inputMode="numeric"
                 value={form.tyreLife}
