@@ -204,6 +204,27 @@ describe("planStints — tyre-limited stints", () => {
   });
 });
 
+// FIX 1: exact binary-search solver for timed lap count (under-counting bug)
+describe("estimateTotalLaps — binary-search exact solver (FIX 1)", () => {
+  it("returns 20 for durationS=1273 (was returning 19)", () => {
+    // Hand-verify: maxStint = floor(60/3) = 20
+    // 20 laps: stops = max(0, ceil(20/20)-1) = 0; drivable = 1273; cap = floor(1273/60) = 21 >= 20 → feasible
+    // 21 laps: stops = max(0, ceil(21/20)-1) = 1; repStop = 20*3/1.5+40 = 80; drivable = 1273-80 = 1193; cap = floor(1193/60) = 19 < 21 → infeasible
+    // → answer is 20
+    const timed: PlanInput = {
+      race: { kind: "timed", durationS: 1273 },
+      lapTimeS: 60,
+      fuelPerLapL: 3,
+      tankCapacityL: 60,
+      pitLossS: 40,
+      refuelRateLps: 1.5,
+      tyreChangeS: 0,
+      changeTyres: false,
+    };
+    expect(estimateTotalLaps(timed)).toBe(20);
+  });
+});
+
 // Test gap: changeTyres=true stop where tyre time exceeds refuel time
 describe("planStints — tyre-change stop service time", () => {
   it("uses tyreChangeS when it exceeds refuel time, tyresChanged=true, total time reflects it", () => {

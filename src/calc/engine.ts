@@ -32,19 +32,25 @@ export function estimateTotalLaps(input: PlanInput): number {
   const fullStintFuelL = maxStint * input.fuelPerLapL;
   const repStopS = stopTimeLostS(fullStintFuelL, input);
 
-  let laps = Math.floor(durationS / input.lapTimeS);
-  for (let i = 0; i < 50; i++) {
+  const upper = Math.floor(durationS / input.lapTimeS);
+
+  const feasible = (laps: number): boolean => {
+    if (laps <= 0) return true;
     const stops = Math.max(0, Math.ceil(laps / maxStint) - 1);
     const drivableS = durationS - stops * repStopS;
-    const newLaps = Math.max(0, Math.floor(drivableS / input.lapTimeS));
-    if (newLaps === laps) break;
-    // Only accept strictly lower estimates to avoid oscillation between
-    // adjacent values (e.g. 31↔30). When a cycle is detected this way,
-    // we have already stepped down to the feasible value and stop.
-    if (newLaps > laps) break;
-    laps = newLaps;
+    const cap = Math.floor(drivableS / input.lapTimeS);
+    return laps <= cap;
+  };
+
+  // feasible() is downward-closed, so binary-search the largest feasible L.
+  let lo = 0;
+  let hi = Math.max(0, upper);
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (feasible(mid)) lo = mid;
+    else hi = mid - 1;
   }
-  return laps;
+  return lo;
 }
 
 export function planStints(input: PlanInput): StintPlan {
