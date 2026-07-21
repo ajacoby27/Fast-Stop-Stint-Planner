@@ -12,7 +12,8 @@ export interface FormState {
   lapTime: string;
   fuelPerLap: string;
   tankCapacity: string;
-  pitLoss: string;
+  pitLaneTransit: string;
+  fuelMargin: string;
   refuelRate: string;
   changeTyres: boolean;
   tyreChange: string;
@@ -27,7 +28,8 @@ export const defaultFormState: FormState = {
   lapTime: "1:45.000",
   fuelPerLap: "3.0",
   tankCapacity: "90",
-  pitLoss: "25",
+  pitLaneTransit: "25",
+  fuelMargin: "1",
   refuelRate: "2.5",
   changeTyres: false,
   tyreChange: "30",
@@ -89,7 +91,8 @@ export function buildPlanInput(form: FormState, units: Units): PlanInput {
     lapTimeS: parseLapTime(form.lapTime),
     fuelPerLapL: toLiters(form.fuelPerLap, units),
     tankCapacityL: toLiters(form.tankCapacity, units),
-    pitLossS: Number(form.pitLoss),
+    pitLaneTransitS: Number(form.pitLaneTransit),
+    fuelMarginLaps: Number(form.fuelMargin),
     refuelRateLps: toLiters(form.refuelRate, units),
     tyreChangeS: Number(form.tyreChange),
     changeTyres: form.changeTyres,

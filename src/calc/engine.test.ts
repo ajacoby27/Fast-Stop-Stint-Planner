@@ -7,10 +7,11 @@ const base: PlanInput = {
   lapTimeS: 100,
   fuelPerLapL: 3,
   tankCapacityL: 90,
-  pitLossS: 25,
+  pitLaneTransitS: 25,
   refuelRateLps: 2.5,
   tyreChangeS: 0,
   changeTyres: false,
+  fuelMarginLaps: 0,
 };
 
 describe("maxStintLaps", () => {
@@ -146,10 +147,11 @@ describe("estimateTotalLaps — timed solver convergence (CRITICAL 1)", () => {
       lapTimeS: 120,
       fuelPerLapL: 3,
       tankCapacityL: 90,
-      pitLossS: 25,
+      pitLaneTransitS: 25,
       refuelRateLps: 2.5,
       tyreChangeS: 0,
       changeTyres: false,
+      fuelMarginLaps: 0,
     };
     expect(estimateTotalLaps(timed)).toBe(30);
   });
@@ -216,10 +218,11 @@ describe("estimateTotalLaps — binary-search exact solver (FIX 1)", () => {
       lapTimeS: 60,
       fuelPerLapL: 3,
       tankCapacityL: 60,
-      pitLossS: 40,
+      pitLaneTransitS: 40,
       refuelRateLps: 1.5,
       tyreChangeS: 0,
       changeTyres: false,
+      fuelMarginLaps: 0,
     };
     expect(estimateTotalLaps(timed)).toBe(20);
   });
@@ -260,7 +263,7 @@ describe("planStints — tyre-change stop service time", () => {
       tankCapacityL: 90,
       fuelPerLapL: 3,
       lapTimeS: 100,
-      pitLossS: 25,
+      pitLaneTransitS: 25,
       refuelRateLps: 2.5,
     });
     expect(plan.feasible).toBe(true);

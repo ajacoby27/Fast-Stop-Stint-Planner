@@ -100,13 +100,13 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label htmlFor="pitLoss" className={labelClass}>Pit-lane loss (s)</label>
+          <label htmlFor="pitLaneTransit" className={labelClass}>Pit-lane time (s)</label>
           <input
-            id="pitLoss"
+            id="pitLaneTransit"
             className={fieldClass}
             inputMode="decimal"
-            value={form.pitLoss}
-            onChange={(e) => onChange({ pitLoss: e.target.value })}
+            value={form.pitLaneTransit}
+            onChange={(e) => onChange({ pitLaneTransit: e.target.value })}
           />
         </div>
         <div>

@@ -9,7 +9,8 @@ const timedForm: FormState = {
   lapTime: "1:45.000",
   fuelPerLap: "3",
   tankCapacity: "90",
-  pitLoss: "25",
+  pitLaneTransit: "25",
+  fuelMargin: "1",
   refuelRate: "2.5",
   changeTyres: false,
   tyreChange: "0",
@@ -25,6 +26,8 @@ describe("buildPlanInput", () => {
     expect(input.tankCapacityL).toBeCloseTo(90, 6);
     expect(input.refuelRateLps).toBeCloseTo(2.5, 6);
     expect(input.tyreLifeLaps).toBeUndefined();
+    expect(input.pitLaneTransitS).toBe(25);
+    expect(input.fuelMarginLaps).toBe(1);
   });
 
   it("converts fuel fields from gallons to liters", () => {
@@ -74,7 +77,7 @@ describe("convertFormFuelUnits", () => {
     const result = convertFormFuelUnits(defaultFormState, "liters", "gallons");
     expect(result.lapTime).toBe(defaultFormState.lapTime);
     expect(result.durationHours).toBe(defaultFormState.durationHours);
-    expect(result.pitLoss).toBe(defaultFormState.pitLoss);
+    expect(result.pitLaneTransit).toBe(defaultFormState.pitLaneTransit);
   });
 
   it("converts gal→L (round-trip approximate)", () => {

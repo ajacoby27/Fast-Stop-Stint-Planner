@@ -7,11 +7,12 @@ export interface PlanInput {
   lapTimeS: number;
   fuelPerLapL: number;
   tankCapacityL: number;
-  pitLossS: number;
+  pitLaneTransitS: number;
   refuelRateLps: number;
   tyreChangeS: number;
   changeTyres: boolean;
   tyreLifeLaps?: number;
+  fuelMarginLaps: number;
 }
 
 export interface Stint {

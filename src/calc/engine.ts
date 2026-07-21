@@ -17,7 +17,7 @@ export function serviceTimeS(fuelToAddL: number, input: PlanInput): number {
 }
 
 export function stopTimeLostS(fuelToAddL: number, input: PlanInput): number {
-  return serviceTimeS(fuelToAddL, input) + input.pitLossS;
+  return serviceTimeS(fuelToAddL, input) + input.pitLaneTransitS;
 }
 
 export function estimateTotalLaps(input: PlanInput): number {
@@ -69,11 +69,14 @@ export function planStints(input: PlanInput): StintPlan {
   if (!(Number.isFinite(input.refuelRateLps) && input.refuelRateLps > 0)) {
     return emptyPlan([`Invalid input: refuelRateLps must be positive (got ${input.refuelRateLps}).`]);
   }
-  if (input.pitLossS < 0 || !Number.isFinite(input.pitLossS)) {
-    return emptyPlan([`Invalid input: pitLossS must be non-negative (got ${input.pitLossS}).`]);
+  if (!(Number.isFinite(input.pitLaneTransitS) && input.pitLaneTransitS >= 0)) {
+    return emptyPlan([`Invalid input: pitLaneTransitS must be non-negative (got ${input.pitLaneTransitS}).`]);
   }
-  if (input.tyreChangeS < 0 || !Number.isFinite(input.tyreChangeS)) {
+  if (!(Number.isFinite(input.tyreChangeS) && input.tyreChangeS >= 0)) {
     return emptyPlan([`Invalid input: tyreChangeS must be non-negative (got ${input.tyreChangeS}).`]);
+  }
+  if (!(Number.isFinite(input.fuelMarginLaps) && input.fuelMarginLaps >= 0)) {
+    return emptyPlan([`Invalid input: fuelMarginLaps must be non-negative (got ${input.fuelMarginLaps}).`]);
   }
   if (input.race.kind === "timed" && !(input.race.durationS > 0)) {
     return emptyPlan([`Invalid input: durationS must be positive (got ${input.race.durationS}).`]);
