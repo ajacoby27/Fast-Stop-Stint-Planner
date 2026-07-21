@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maxStintLaps, serviceTimeS, stopTimeLostS } from "./engine";
+import { maxStintLaps, serviceTimeS, stopTimeLostS, estimateTotalLaps } from "./engine";
 import type { PlanInput } from "./types";
 
 const base: PlanInput = {
@@ -41,5 +41,24 @@ describe("stopTimeLostS", () => {
   it("adds pit-lane loss to service time", () => {
     // 24 s service + 25 s pit loss
     expect(stopTimeLostS(60, base)).toBeCloseTo(49, 6);
+  });
+});
+
+describe("estimateTotalLaps", () => {
+  it("returns the given laps for fixed-lap races", () => {
+    expect(estimateTotalLaps(base)).toBe(50);
+  });
+
+  it("timed race with no stop needed: floor(duration/lap)", () => {
+    // 3600 s / 120 s = 30 laps, one full tank (maxStint=30), no stop
+    const timed = { ...base, race: { kind: "timed", durationS: 3600 }, lapTimeS: 120 } as PlanInput;
+    expect(estimateTotalLaps(timed)).toBe(30);
+  });
+
+  it("timed race that forces a stop converges", () => {
+    // 7200 s / 120 s = 60 laps ignoring stops; maxStint=30 forces 1 stop.
+    // Solver settles at 59 laps (see plan Example C).
+    const timed = { ...base, race: { kind: "timed", durationS: 7200 }, lapTimeS: 120 } as PlanInput;
+    expect(estimateTotalLaps(timed)).toBe(59);
   });
 });
