@@ -7,3 +7,15 @@ export function maxStintLaps(input: PlanInput): number {
   }
   return fuelLimited;
 }
+
+export function serviceTimeS(fuelToAddL: number, input: PlanInput): number {
+  const refuelTime = fuelToAddL / input.refuelRateLps;
+  if (input.changeTyres) {
+    return Math.max(refuelTime, input.tyreChangeS);
+  }
+  return refuelTime;
+}
+
+export function stopTimeLostS(fuelToAddL: number, input: PlanInput): number {
+  return serviceTimeS(fuelToAddL, input) + input.pitLossS;
+}
