@@ -21,6 +21,19 @@ describe("formatLapTime", () => {
   it("pads seconds below ten", () => {
     expect(formatLapTime(65)).toBe("1:05.000");
   });
+
+  // IMPORTANT 3: rounding boundary — seconds must not reach 60
+  it("rounds to nearest millisecond before splitting minutes/seconds (no 1:60.000)", () => {
+    expect(formatLapTime(119.9996)).toBe("2:00.000");
+  });
+  it("rounds up at 999.6ms boundary within a minute", () => {
+    expect(formatLapTime(59.9996)).toBe("1:00.000");
+  });
+
+  // IMPORTANT 4: negative input clamps to 0:00.000
+  it("clamps negative input to 0:00.000", () => {
+    expect(formatLapTime(-5)).toBe("0:00.000");
+  });
 });
 
 describe("fuel conversion (US gallons)", () => {

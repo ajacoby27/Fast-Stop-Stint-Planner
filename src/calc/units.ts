@@ -13,11 +13,17 @@ export function parseLapTime(input: string): number {
   return Number.isNaN(n) ? NaN : n;
 }
 
-/** Format seconds as "m:ss.mmm". */
+/**
+ * Format seconds as "m:ss.mmm".
+ * Expects non-negative seconds; negative values are clamped to 0:00.000.
+ */
 export function formatLapTime(totalSeconds: number): string {
-  const min = Math.floor(totalSeconds / 60);
-  const sec = totalSeconds - min * 60;
-  const secStr = sec.toFixed(3).padStart(6, "0");
+  if (totalSeconds < 0) totalSeconds = 0;
+  // Round to whole milliseconds first so the seconds field stays in [0, 60).
+  const totalMs = Math.round(totalSeconds * 1000);
+  const min = Math.floor(totalMs / 60000);
+  const remainMs = totalMs - min * 60000;
+  const secStr = (remainMs / 1000).toFixed(3).padStart(6, "0");
   return `${min}:${secStr}`;
 }
 
