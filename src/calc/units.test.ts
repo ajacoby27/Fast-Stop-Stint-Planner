@@ -12,6 +12,15 @@ describe("parseLapTime", () => {
   it("returns NaN for garbage", () => {
     expect(Number.isNaN(parseLapTime("abc"))).toBe(true);
   });
+  it("returns NaN for three-part time like 1:2:3", () => {
+    expect(Number.isNaN(parseLapTime("1:2:3"))).toBe(true);
+  });
+  it("returns NaN for trailing colon like 1:", () => {
+    expect(Number.isNaN(parseLapTime("1:"))).toBe(true);
+  });
+  it("returns NaN for leading colon like :30", () => {
+    expect(Number.isNaN(parseLapTime(":30"))).toBe(true);
+  });
 });
 
 describe("formatLapTime", () => {

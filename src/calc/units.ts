@@ -3,9 +3,10 @@ export function parseLapTime(input: string): number {
   const s = input.trim();
   if (s === "") return NaN;
   if (s.includes(":")) {
-    const [minPart, secPart] = s.split(":");
-    const min = Number(minPart);
-    const sec = Number(secPart);
+    const parts = s.split(":");
+    if (parts.length !== 2 || parts[0] === "" || parts[1] === "") return NaN;
+    const min = Number(parts[0]);
+    const sec = Number(parts[1]);
     if (Number.isNaN(min) || Number.isNaN(sec)) return NaN;
     return min * 60 + sec;
   }
