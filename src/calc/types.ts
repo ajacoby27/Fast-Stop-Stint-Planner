@@ -21,6 +21,11 @@ export interface Stint {
   laps: number;
   stintTimeS: number;
   fuelAddedL: number;
+  /**
+   * Fuel in the tank at the start of this stint. Under the minimum-fuel
+   * strategy the car carries only what the stint needs, so this equals
+   * the stint's fuel burn.
+   */
   fuelStartL: number;
   tyresChanged: boolean;
 }
