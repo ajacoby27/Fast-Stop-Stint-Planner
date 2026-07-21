@@ -225,6 +225,27 @@ describe("estimateTotalLaps — binary-search exact solver (FIX 1)", () => {
   });
 });
 
+// FIX 2: reject non-finite inputs in planStints (Infinity guard)
+describe("planStints — reject Infinity inputs (FIX 2)", () => {
+  it("returns infeasible for tankCapacityL=Infinity with no Infinity/NaN outputs", () => {
+    const plan = planStints({ ...base, tankCapacityL: Infinity });
+    expect(plan.feasible).toBe(false);
+    expect(plan.stints).toHaveLength(0);
+    expect(plan.warnings.length).toBeGreaterThan(0);
+    expect(Number.isFinite(plan.finalStintFuelMarginLaps)).toBe(true);
+    expect(Number.isFinite(plan.estimatedTotalTimeS)).toBe(true);
+  });
+
+  it("returns infeasible for lapTimeS=Infinity with no Infinity/NaN outputs", () => {
+    const plan = planStints({ ...base, lapTimeS: Infinity });
+    expect(plan.feasible).toBe(false);
+    expect(plan.stints).toHaveLength(0);
+    expect(plan.warnings.length).toBeGreaterThan(0);
+    expect(Number.isFinite(plan.finalStintFuelMarginLaps)).toBe(true);
+    expect(Number.isFinite(plan.estimatedTotalTimeS)).toBe(true);
+  });
+});
+
 // Test gap: changeTyres=true stop where tyre time exceeds refuel time
 describe("planStints — tyre-change stop service time", () => {
   it("uses tyreChangeS when it exceeds refuel time, tyresChanged=true, total time reflects it", () => {

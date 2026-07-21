@@ -57,16 +57,16 @@ export function planStints(input: PlanInput): StintPlan {
   const warnings: string[] = [];
 
   // Guard non-positive / non-finite inputs that would produce Infinity or NaN.
-  if (!(input.lapTimeS > 0)) {
+  if (!(Number.isFinite(input.lapTimeS) && input.lapTimeS > 0)) {
     return emptyPlan([`Invalid input: lapTimeS must be positive (got ${input.lapTimeS}).`]);
   }
-  if (!(input.fuelPerLapL > 0)) {
+  if (!(Number.isFinite(input.fuelPerLapL) && input.fuelPerLapL > 0)) {
     return emptyPlan([`Invalid input: fuelPerLapL must be positive (got ${input.fuelPerLapL}).`]);
   }
-  if (!(input.tankCapacityL > 0)) {
+  if (!(Number.isFinite(input.tankCapacityL) && input.tankCapacityL > 0)) {
     return emptyPlan([`Invalid input: tankCapacityL must be positive (got ${input.tankCapacityL}).`]);
   }
-  if (!(input.refuelRateLps > 0)) {
+  if (!(Number.isFinite(input.refuelRateLps) && input.refuelRateLps > 0)) {
     return emptyPlan([`Invalid input: refuelRateLps must be positive (got ${input.refuelRateLps}).`]);
   }
   if (input.pitLossS < 0 || !Number.isFinite(input.pitLossS)) {
