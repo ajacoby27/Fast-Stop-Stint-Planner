@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maxStintLaps, serviceTimeS, stopTimeLostS, estimateTotalLaps } from "./engine";
+import { maxStintLaps, serviceTimeS, stopTimeLostS, estimateTotalLaps, planStints } from "./engine";
 import type { PlanInput } from "./types";
 
 const base: PlanInput = {
@@ -60,5 +60,47 @@ describe("estimateTotalLaps", () => {
     // Solver settles at 59 laps (see plan Example C).
     const timed = { ...base, race: { kind: "timed", durationS: 7200 }, lapTimeS: 120 } as PlanInput;
     expect(estimateTotalLaps(timed)).toBe(59);
+  });
+});
+
+describe("planStints (fixed-lap, Example A)", () => {
+  // laps 50, lap 100s, 3 L/lap, tank 90 (maxStint 30), pitLoss 25, refuel 2.5
+  const plan = planStints(base);
+
+  it("splits into two stints of 30 and 20 laps", () => {
+    expect(plan.stints.map((s) => s.laps)).toEqual([30, 20]);
+  });
+  it("has one pit stop", () => {
+    expect(plan.pitStops).toBe(1);
+  });
+  it("numbers laps contiguously", () => {
+    expect(plan.stints[0]).toMatchObject({ startLap: 1, endLap: 30 });
+    expect(plan.stints[1]).toMatchObject({ startLap: 31, endLap: 50 });
+  });
+  it("adds only the next stint's fuel at the stop (fuel to the end)", () => {
+    expect(plan.stints[0].fuelAddedL).toBe(0);   // start of race
+    expect(plan.stints[1].fuelAddedL).toBeCloseTo(60, 6); // 20 laps * 3 L
+  });
+  it("totals fuel as total laps * fuel per lap", () => {
+    expect(plan.totalFuelL).toBeCloseTo(150, 6); // 50 * 3
+  });
+  it("estimated total time = driving + stop time", () => {
+    // 50*100 + (60/2.5 + 25) = 5000 + 49 = 5049
+    expect(plan.estimatedTotalTimeS).toBeCloseTo(5049, 6);
+  });
+  it("reports final-stint fuel margin in laps", () => {
+    expect(plan.finalStintFuelMarginLaps).toBe(10); // 30 - 20
+  });
+  it("is feasible", () => {
+    expect(plan.feasible).toBe(true);
+  });
+});
+
+describe("planStints (single stint, no stop)", () => {
+  it("makes one stint and zero stops when the race fits a tank", () => {
+    const plan = planStints({ ...base, race: { kind: "fixed-lap", laps: 25 } });
+    expect(plan.stints.map((s) => s.laps)).toEqual([25]);
+    expect(plan.pitStops).toBe(0);
+    expect(plan.finalStintFuelMarginLaps).toBe(5); // 30 - 25
   });
 });
