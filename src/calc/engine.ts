@@ -2,10 +2,11 @@ import type { PlanInput, Stint, StintPlan } from "./types";
 
 export function maxStintLaps(input: PlanInput): number {
   const fuelLimited = Math.floor(input.tankCapacityL / input.fuelPerLapL);
+  const usable = Math.max(1, fuelLimited - input.fuelMarginLaps);
   if (input.changeTyres && input.tyreLifeLaps !== undefined) {
-    return Math.min(fuelLimited, input.tyreLifeLaps);
+    return Math.min(usable, input.tyreLifeLaps);
   }
-  return fuelLimited;
+  return usable;
 }
 
 export function serviceTimeS(fuelToAddL: number, input: PlanInput): number {
@@ -85,12 +86,12 @@ export function planStints(input: PlanInput): StintPlan {
     return emptyPlan([`Invalid input: laps must be positive (got ${input.race.laps}).`]);
   }
 
-  const maxStint = maxStintLaps(input);
-
-  if (maxStint < 1) {
+  const rawFuelStint = Math.floor(input.tankCapacityL / input.fuelPerLapL);
+  if (rawFuelStint < 1) {
     warnings.push("Tank too small to complete a single lap.");
     return emptyPlan(warnings);
   }
+  const maxStint = maxStintLaps(input);
 
   const totalLaps = estimateTotalLaps(input);
   if (totalLaps < 1) {
@@ -106,6 +107,8 @@ export function planStints(input: PlanInput): StintPlan {
     lapCounts.push(laps);
     remaining -= laps;
   }
+
+  const reserveL = input.fuelMarginLaps * input.fuelPerLapL;
 
   const stints: Stint[] = [];
   let lap = 1;
@@ -123,7 +126,7 @@ export function planStints(input: PlanInput): StintPlan {
       laps,
       stintTimeS: laps * input.lapTimeS,
       fuelAddedL,
-      fuelStartL: burnL,
+      fuelStartL: burnL + reserveL,
       tyresChanged,
     });
     lap += laps;
@@ -135,7 +138,7 @@ export function planStints(input: PlanInput): StintPlan {
     stints,
     totalLaps,
     pitStops: stints.length - 1,
-    totalFuelL,
+    totalFuelL: totalFuelL + reserveL,
     estimatedTotalTimeS: totalLaps * input.lapTimeS + stopTimeS,
     finalStintFuelMarginLaps: maxStint - lastLaps,
     feasible: true,

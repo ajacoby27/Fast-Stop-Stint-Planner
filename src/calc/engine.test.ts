@@ -273,3 +273,26 @@ describe("planStints — tyre-change stop service time", () => {
     expect(plan.estimatedTotalTimeS).toBeCloseTo(3065, 6);
   });
 });
+
+describe("fuel margin", () => {
+  it("shrinks usable stint length by the margin laps", () => {
+    // tank 90 / 3 = 30 fuel-limited; margin 2 -> 28 usable
+    expect(maxStintLaps({ ...base, fuelMarginLaps: 2 })).toBe(28);
+  });
+
+  it("never drops usable stint below 1 lap", () => {
+    expect(maxStintLaps({ ...base, fuelMarginLaps: 100 })).toBe(1);
+  });
+
+  it("includes the reserve in total fuel", () => {
+    // 50 laps * 3 = 150 burn; margin 1 lap * 3 = 3 reserve -> 153
+    const plan = planStints({ ...base, fuelMarginLaps: 1 });
+    expect(plan.totalFuelL).toBeCloseTo(153, 6);
+  });
+
+  it("carries the reserve in each stint's start fuel", () => {
+    const plan = planStints({ ...base, fuelMarginLaps: 1 });
+    // first stint burns 28 laps now (30-2? no: margin 1 -> usable 29); start = burn + reserve
+    expect(plan.stints[0]!.fuelStartL).toBeCloseTo(plan.stints[0]!.laps * 3 + 3, 6);
+  });
+});
