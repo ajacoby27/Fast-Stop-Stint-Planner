@@ -135,3 +135,96 @@ describe("planStints feasibility", () => {
     expect(plan.finalStintFuelMarginLaps).toBe(1);
   });
 });
+
+// CRITICAL 1: timed solver oscillation
+describe("estimateTotalLaps — timed solver convergence (CRITICAL 1)", () => {
+  it("returns the feasible lower value (30) when solver would oscillate between 30 and 31", () => {
+    // 3720s / 120s = 31 ignoring stops; but 1 stop at repStopS=61s leaves
+    // floor((3720-61)/120)=30 laps, so 31 is infeasible — must return 30.
+    const timed: PlanInput = {
+      race: { kind: "timed", durationS: 3720 },
+      lapTimeS: 120,
+      fuelPerLapL: 3,
+      tankCapacityL: 90,
+      pitLossS: 25,
+      refuelRateLps: 2.5,
+      tyreChangeS: 0,
+      changeTyres: false,
+    };
+    expect(estimateTotalLaps(timed)).toBe(30);
+  });
+});
+
+// CRITICAL 2: divide-by-zero / non-finite inputs
+describe("planStints — non-positive input guard (CRITICAL 2)", () => {
+  it("returns infeasible for fuelPerLapL=0 with no Infinity/NaN fields", () => {
+    const plan = planStints({ ...base, fuelPerLapL: 0 });
+    expect(plan.feasible).toBe(false);
+    expect(plan.stints).toHaveLength(0);
+    expect(plan.warnings.join(" ")).toMatch(/fuelPerLapL/i);
+    for (const v of [plan.totalLaps, plan.pitStops, plan.totalFuelL, plan.estimatedTotalTimeS, plan.finalStintFuelMarginLaps]) {
+      expect(Number.isFinite(v)).toBe(true);
+    }
+  });
+
+  it("returns infeasible for refuelRateLps=0 with no Infinity/NaN fields", () => {
+    const plan = planStints({ ...base, refuelRateLps: 0 });
+    expect(plan.feasible).toBe(false);
+    expect(plan.warnings.join(" ")).toMatch(/refuelRateLps/i);
+    for (const v of [plan.totalLaps, plan.pitStops, plan.totalFuelL, plan.estimatedTotalTimeS, plan.finalStintFuelMarginLaps]) {
+      expect(Number.isFinite(v)).toBe(true);
+    }
+  });
+
+  it("returns infeasible for lapTimeS=0 with no Infinity/NaN fields", () => {
+    const plan = planStints({ ...base, lapTimeS: 0 });
+    expect(plan.feasible).toBe(false);
+    expect(plan.warnings.join(" ")).toMatch(/lapTimeS/i);
+    for (const v of [plan.totalLaps, plan.pitStops, plan.totalFuelL, plan.estimatedTotalTimeS, plan.finalStintFuelMarginLaps]) {
+      expect(Number.isFinite(v)).toBe(true);
+    }
+  });
+});
+
+// Test gap: tyre-limited plan
+describe("planStints — tyre-limited stints", () => {
+  it("caps stints at tyreLifeLaps when changeTyres is true", () => {
+    // 30-lap race, tyre life 12 laps, tank huge → stints [12, 12, 6], 2 stops
+    const plan = planStints({
+      ...base,
+      race: { kind: "fixed-lap", laps: 30 },
+      changeTyres: true,
+      tyreLifeLaps: 12,
+      tankCapacityL: 90,
+      fuelPerLapL: 3,
+    });
+    expect(plan.stints.map((s) => s.laps)).toEqual([12, 12, 6]);
+    expect(plan.pitStops).toBe(2);
+    expect(plan.feasible).toBe(true);
+  });
+});
+
+// Test gap: changeTyres=true stop where tyre time exceeds refuel time
+describe("planStints — tyre-change stop service time", () => {
+  it("uses tyreChangeS when it exceeds refuel time, tyresChanged=true, total time reflects it", () => {
+    // 30-lap race, tyre life 20 laps → stints [20, 10], 1 stop
+    // Stop: refuel 10 laps * 3 L = 30 L @ 2.5 L/s = 12s; tyreChangeS=40 → max=40; + pitLoss=25 → 65s stop
+    const plan = planStints({
+      ...base,
+      race: { kind: "fixed-lap", laps: 30 },
+      changeTyres: true,
+      tyreLifeLaps: 20,
+      tyreChangeS: 40,
+      tankCapacityL: 90,
+      fuelPerLapL: 3,
+      lapTimeS: 100,
+      pitLossS: 25,
+      refuelRateLps: 2.5,
+    });
+    expect(plan.feasible).toBe(true);
+    expect(plan.stints.map((s) => s.laps)).toEqual([20, 10]);
+    expect(plan.stints[1]!.tyresChanged).toBe(true);
+    // estimatedTotalTimeS = 30*100 + (max(12,40) + 25) = 3000 + 65 = 3065
+    expect(plan.estimatedTotalTimeS).toBeCloseTo(3065, 6);
+  });
+});

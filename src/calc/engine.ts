@@ -38,6 +38,10 @@ export function estimateTotalLaps(input: PlanInput): number {
     const drivableS = durationS - stops * repStopS;
     const newLaps = Math.max(0, Math.floor(drivableS / input.lapTimeS));
     if (newLaps === laps) break;
+    // Only accept strictly lower estimates to avoid oscillation between
+    // adjacent values (e.g. 31↔30). When a cycle is detected this way,
+    // we have already stepped down to the feasible value and stop.
+    if (newLaps > laps) break;
     laps = newLaps;
   }
   return laps;
@@ -45,6 +49,33 @@ export function estimateTotalLaps(input: PlanInput): number {
 
 export function planStints(input: PlanInput): StintPlan {
   const warnings: string[] = [];
+
+  // Guard non-positive / non-finite inputs that would produce Infinity or NaN.
+  if (!(input.lapTimeS > 0)) {
+    return emptyPlan([`Invalid input: lapTimeS must be positive (got ${input.lapTimeS}).`]);
+  }
+  if (!(input.fuelPerLapL > 0)) {
+    return emptyPlan([`Invalid input: fuelPerLapL must be positive (got ${input.fuelPerLapL}).`]);
+  }
+  if (!(input.tankCapacityL > 0)) {
+    return emptyPlan([`Invalid input: tankCapacityL must be positive (got ${input.tankCapacityL}).`]);
+  }
+  if (!(input.refuelRateLps > 0)) {
+    return emptyPlan([`Invalid input: refuelRateLps must be positive (got ${input.refuelRateLps}).`]);
+  }
+  if (input.pitLossS < 0 || !Number.isFinite(input.pitLossS)) {
+    return emptyPlan([`Invalid input: pitLossS must be non-negative (got ${input.pitLossS}).`]);
+  }
+  if (input.tyreChangeS < 0 || !Number.isFinite(input.tyreChangeS)) {
+    return emptyPlan([`Invalid input: tyreChangeS must be non-negative (got ${input.tyreChangeS}).`]);
+  }
+  if (input.race.kind === "timed" && !(input.race.durationS > 0)) {
+    return emptyPlan([`Invalid input: durationS must be positive (got ${input.race.durationS}).`]);
+  }
+  if (input.race.kind === "fixed-lap" && !(input.race.laps > 0)) {
+    return emptyPlan([`Invalid input: laps must be positive (got ${input.race.laps}).`]);
+  }
+
   const maxStint = maxStintLaps(input);
 
   if (maxStint < 1) {
