@@ -1,6 +1,14 @@
 import { litersToGallons } from "@/src/calc/units";
 import type { Units } from "./form";
 
+/** Returns the class string for a segmented-toggle button. */
+export function segButtonClass(active: boolean): string {
+  return (
+    "px-3 py-1 text-sm " +
+    (active ? "bg-emerald-600 text-white" : "bg-neutral-800 text-neutral-300")
+  );
+}
+
 export function fuelUnitLabel(units: Units): string {
   return units === "gallons" ? "gal" : "L";
 }
