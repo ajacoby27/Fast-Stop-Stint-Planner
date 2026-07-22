@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { newDriver, DRIVER_COLORS, readableTextColor } from "./drivers";
+import { newDriver, DRIVER_COLORS, readableTextColor, convertDriverFuelUnits } from "./drivers";
 
 describe("newDriver", () => {
   it("creates a driver with a unique id and a palette colour", () => {
@@ -27,5 +27,24 @@ describe("readableTextColor", () => {
   });
   it("falls back to dark text for a malformed colour", () => {
     expect(readableTextColor("nope")).toBe("#0a0a0a");
+  });
+});
+
+describe("driver fuel target", () => {
+  it("newDriver starts with an empty fuel target", () => {
+    expect(newDriver(0).fuelTarget).toBe("");
+  });
+  it("converts fuel targets L→gal and leaves blanks alone", () => {
+    const drivers = [
+      { id: "a", name: "A", color: "#fff", fuelTarget: "3" },
+      { id: "b", name: "B", color: "#000", fuelTarget: "" },
+    ];
+    const out = convertDriverFuelUnits(drivers, "liters", "gallons");
+    expect(out[0]!.fuelTarget).toBe("0.79"); // 3 L → gal
+    expect(out[1]!.fuelTarget).toBe("");
+  });
+  it("returns the same array when from === to", () => {
+    const drivers = [{ id: "a", name: "A", color: "#fff", fuelTarget: "3" }];
+    expect(convertDriverFuelUnits(drivers, "liters", "liters")).toBe(drivers);
   });
 });

@@ -32,6 +32,14 @@ export default function DriversRoster({ drivers, onChange }: Props) {
             value={d.name}
             onChange={(e) => update(d.id, { name: e.target.value })}
           />
+          <input
+            className="w-20 rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500"
+            placeholder="F/lap"
+            inputMode="decimal"
+            aria-label="Driver fuel per lap target"
+            value={d.fuelTarget}
+            onChange={(e) => update(d.id, { fuelTarget: e.target.value })}
+          />
           <button
             type="button"
             onClick={() => remove(d.id)}

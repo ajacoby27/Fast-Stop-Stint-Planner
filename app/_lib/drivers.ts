@@ -1,7 +1,12 @@
+import { litersToGallons, gallonsToLiters } from "@/src/calc/units";
+import type { Units } from "./form";
+
 export interface Driver {
   id: string;
   name: string;
   color: string;
+  /** Fuel/lap target in the current display units; "" = use the baseline. */
+  fuelTarget: string;
 }
 
 export const DRIVER_COLORS = [
@@ -22,13 +27,13 @@ export function newDriver(index: number): Driver {
     id: `driver-${Date.now()}-${counter}`,
     name: "",
     color: DRIVER_COLORS[index % DRIVER_COLORS.length]!,
+    fuelTarget: "",
   };
 }
 
 /**
  * Pick near-black or near-white text for legibility on a given hex background,
- * using perceived (sRGB-weighted) luminance. Falls back to dark text on a
- * malformed colour.
+ * using perceived (sRGB-weighted) luminance. Falls back to dark text.
  */
 export function readableTextColor(hex: string): string {
   const match = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
@@ -39,4 +44,20 @@ export function readableTextColor(hex: string): string {
   const b = int & 255;
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.55 ? "#0a0a0a" : "#f5f5f5";
+}
+
+function formatConverted(n: number): string {
+  const s = n.toFixed(2);
+  return s.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+}
+
+/** Convert each driver's fuelTarget between unit systems (blanks untouched). */
+export function convertDriverFuelUnits(drivers: Driver[], from: Units, to: Units): Driver[] {
+  if (from === to) return drivers;
+  const convert = from === "liters" ? litersToGallons : gallonsToLiters;
+  return drivers.map((d) => {
+    const n = Number(d.fuelTarget);
+    if (d.fuelTarget.trim() === "" || !Number.isFinite(n)) return d;
+    return { ...d, fuelTarget: formatConverted(convert(n)) };
+  });
 }
