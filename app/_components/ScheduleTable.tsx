@@ -3,16 +3,29 @@
 import type { ScheduleRow } from "@/app/_lib/schedule";
 import type { Driver } from "@/app/_lib/drivers";
 import { readableTextColor } from "@/app/_lib/drivers";
+import type { TyreCorners } from "@/app/_lib/tyres";
+import { NO_TYRES } from "@/app/_lib/tyres";
 import { formatHMS } from "@/app/_lib/format";
 
 interface Props {
   rows: ScheduleRow[];
   drivers: Driver[];
   driverByRun: Record<number, string>;
+  tyresByRun: Record<number, TyreCorners>;
   onAssign: (run: number, driverId: string) => void;
+  onToggleTyre: (run: number, corner: keyof TyreCorners) => void;
 }
 
-export default function ScheduleTable({ rows, drivers, driverByRun, onAssign }: Props) {
+const CORNERS: (keyof TyreCorners)[] = ["LF", "RF", "LR", "RR"];
+
+export default function ScheduleTable({
+  rows,
+  drivers,
+  driverByRun,
+  tyresByRun,
+  onAssign,
+  onToggleTyre,
+}: Props) {
   if (rows.length === 0) {
     return <div className="text-sm text-neutral-500">No schedule yet — enter a valid plan.</div>;
   }
@@ -29,6 +42,7 @@ export default function ScheduleTable({ rows, drivers, driverByRun, onAssign }: 
             <th className="py-1 pr-3">End</th>
             <th className="py-1 pr-3">Time Remaining</th>
             <th className="py-1 pr-3">Driver</th>
+            <th className="py-1 pr-3">Tyres</th>
             <th className="py-1"># Laps</th>
           </tr>
         </thead>
@@ -36,6 +50,7 @@ export default function ScheduleTable({ rows, drivers, driverByRun, onAssign }: 
           {rows.map((r) => {
             const assigned = driverByRun[r.run];
             const assignedDriver = findDriver(assigned);
+            const corners = tyresByRun[r.run] ?? NO_TYRES;
             return (
               <tr key={r.run} className="border-b border-neutral-900">
                 <td className="py-1 pr-3">{r.run}</td>
@@ -62,6 +77,25 @@ export default function ScheduleTable({ rows, drivers, driverByRun, onAssign }: 
                       </option>
                     ))}
                   </select>
+                </td>
+                <td className="py-1 pr-3">
+                  {r.run === 1 ? (
+                    <span className="text-neutral-600">—</span>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-x-2 text-[11px] text-neutral-300">
+                      {CORNERS.map((c) => (
+                        <label key={c} className="flex items-center gap-1">
+                          <input
+                            type="checkbox"
+                            checked={corners[c]}
+                            onChange={() => onToggleTyre(r.run, c)}
+                            className="accent-emerald-500"
+                          />
+                          {c}
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </td>
                 <td className="py-1">{r.laps}</td>
               </tr>

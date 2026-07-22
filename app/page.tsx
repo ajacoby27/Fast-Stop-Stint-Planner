@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { defaultFormState, buildPlanInput, convertFormFuelUnits, type FormState, type Units } from "@/app/_lib/form";
-import { segButtonClass } from "@/app/_lib/format";
+import { segButtonClass, formatHMS, formatBigDuration } from "@/app/_lib/format";
 import { planStints } from "@/src/calc/engine";
 import { buildSchedule } from "@/app/_lib/schedule";
 import type { Driver } from "@/app/_lib/drivers";
+import type { TyreCorners } from "@/app/_lib/tyres";
 import PlannerForm from "@/app/_components/PlannerForm";
 import ResultsPanel from "@/app/_components/ResultsPanel";
 import DriversRoster from "@/app/_components/DriversRoster";
@@ -33,6 +34,7 @@ export default function Home() {
   const [units, setUnits] = useState<Units>("liters");
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [driverByRun, setDriverByRun] = useState<Record<number, string>>({});
+  const [tyresByRun, setTyresByRun] = useState<Record<number, TyreCorners>>({});
   const [startTime, setStartTime] = useState("14:00");
   const [timezone, setTimezone] = useState(() => {
     try {
@@ -54,10 +56,10 @@ export default function Home() {
         raceStartSecondsOfDay: timeToSecondsOfDay(startTime),
         totalRaceTimeS,
         pitLaneTransitS: input.pitLaneTransitS,
-        tyreSetChangeS: 40,
-        tyresByRun: {},
+        tyreSetChangeS: Number(form.tyreSetChange),
+        tyresByRun,
       }),
-    [plan.stints, startTime, totalRaceTimeS, input.pitLaneTransitS],
+    [plan.stints, startTime, totalRaceTimeS, input.pitLaneTransitS, form.tyreSetChange, tyresByRun],
   );
 
   const zones = useMemo(timeZones, []);
@@ -69,9 +71,18 @@ export default function Home() {
   };
   const onAssign = (run: number, driverId: string) =>
     setDriverByRun((prev) => ({ ...prev, [run]: driverId }));
+  const onToggleTyre = (run: number, corner: keyof TyreCorners) =>
+    setTyresByRun((prev) => {
+      const current = prev[run] ?? { LF: false, RF: false, LR: false, RR: false };
+      return { ...prev, [run]: { ...current, [corner]: !current[corner] } };
+    });
 
   const fieldClass =
     "rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500";
+
+  const totalPitTimeS = schedule.reduce((sum, r) => sum + r.pitTimeS, 0);
+  const lastRow = schedule[schedule.length - 1];
+  const estFinishS = lastRow ? lastRow.endS - timeToSecondsOfDay(startTime) : 0;
 
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-8">
@@ -122,7 +133,20 @@ export default function Home() {
             <DriversRoster drivers={drivers} onChange={setDrivers} />
           </div>
         </div>
-        <ScheduleTable rows={schedule} drivers={drivers} driverByRun={driverByRun} onAssign={onAssign} />
+        <ScheduleTable
+          rows={schedule}
+          drivers={drivers}
+          driverByRun={driverByRun}
+          tyresByRun={tyresByRun}
+          onAssign={onAssign}
+          onToggleTyre={onToggleTyre}
+        />
+        {schedule.length > 0 && (
+          <div className="mt-3 text-sm text-neutral-400">
+            Total pit time <span className="text-neutral-200">{formatHMS(totalPitTimeS)}</span>
+            {" · "}Est. finish <span className="text-neutral-200">{formatBigDuration(estFinishS)}</span>
+          </div>
+        )}
       </section>
     </main>
   );
