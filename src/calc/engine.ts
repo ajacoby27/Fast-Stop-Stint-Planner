@@ -2,7 +2,7 @@ import type { PlanInput, Stint, StintPlan, PitLimiter } from "./types";
 
 export function maxStintLaps(input: PlanInput): number {
   const fuelLimited = Math.floor(input.tankCapacityL / input.fuelPerLapL);
-  const usable = Math.max(1, fuelLimited - input.fuelMarginLaps);
+  const usable = Math.max(1, fuelLimited - Math.floor(input.fuelMarginLaps));
   if (input.changeTyres && input.tyreLifeLaps !== undefined) {
     return Math.min(usable, input.tyreLifeLaps);
   }
@@ -112,7 +112,7 @@ export function planStints(input: PlanInput): StintPlan {
     remaining -= laps;
   }
 
-  const reserveL = input.fuelMarginLaps * input.fuelPerLapL;
+  const reserveL = Math.floor(input.fuelMarginLaps) * input.fuelPerLapL;
 
   const stints: Stint[] = [];
   let lap = 1;

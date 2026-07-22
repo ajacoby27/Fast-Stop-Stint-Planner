@@ -65,7 +65,7 @@ describe("estimateTotalLaps", () => {
 });
 
 describe("planStints (fixed-lap, Example A)", () => {
-  // laps 50, lap 100s, 3 L/lap, tank 90 (maxStint 30), pitLoss 25, refuel 2.5
+  // laps 50, lap 100s, 3 L/lap, tank 90 (maxStint 30), pit-lane 25, refuel 2.5
   const plan = planStints(base);
 
   it("splits into two stints of 30 and 20 laps", () => {
@@ -253,7 +253,7 @@ describe("planStints — reject Infinity inputs (FIX 2)", () => {
 describe("planStints — tyre-change stop service time", () => {
   it("uses tyreChangeS when it exceeds refuel time, tyresChanged=true, total time reflects it", () => {
     // 30-lap race, tyre life 20 laps → stints [20, 10], 1 stop
-    // Stop: refuel 10 laps * 3 L = 30 L @ 2.5 L/s = 12s; tyreChangeS=40 → max=40; + pitLoss=25 → 65s stop
+    // Stop: refuel 10 laps * 3 L = 30 L @ 2.5 L/s = 12s; tyreChangeS=40 → max=40; + pit-lane=25 → 65s stop
     const plan = planStints({
       ...base,
       race: { kind: "fixed-lap", laps: 30 },
@@ -292,8 +292,17 @@ describe("fuel margin", () => {
 
   it("carries the reserve in each stint's start fuel", () => {
     const plan = planStints({ ...base, fuelMarginLaps: 1 });
-    // first stint burns 28 laps now (30-2? no: margin 1 -> usable 29); start = burn + reserve
+    // margin 1 -> usable 29; start = burn + reserve
     expect(plan.stints[0]!.fuelStartL).toBeCloseTo(plan.stints[0]!.laps * 3 + 3, 6);
+  });
+
+  it("floors a non-integer margin so lap counts stay whole", () => {
+    // 30 fuel-limited - floor(1.5)=1 -> 29 usable
+    expect(maxStintLaps({ ...base, fuelMarginLaps: 1.5 })).toBe(29);
+    const plan = planStints({ ...base, fuelMarginLaps: 1.5 });
+    expect(plan.stints.every((s) => Number.isInteger(s.laps))).toBe(true);
+    // reserve floored to 1 lap: total = 150 burn + 3 reserve
+    expect(plan.totalFuelL).toBeCloseTo(153, 6);
   });
 });
 
