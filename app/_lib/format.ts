@@ -47,3 +47,14 @@ export function formatSeconds(totalSeconds: number): string {
   const seconds = whole - minutes * 60;
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
+
+/** Format a duration/clock as zero-padded "HH:MM:SS". */
+export function formatHMS(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds)) return "—";
+  const whole = Math.round(totalSeconds);
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const seconds = whole % 60;
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+}

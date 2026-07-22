@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fuelUnitLabel, formatFuel, formatBigDuration, formatMinSec, formatSeconds } from "./format";
+import { fuelUnitLabel, formatFuel, formatBigDuration, formatMinSec, formatSeconds, formatHMS } from "./format";
 
 describe("fuelUnitLabel", () => {
   it("labels liters and gallons", () => {
@@ -48,5 +48,16 @@ describe("formatSeconds", () => {
   });
   it("renders a dash for non-finite", () => {
     expect(formatSeconds(NaN)).toBe("—");
+  });
+});
+
+describe("formatHMS", () => {
+  it("formats H:MM:SS zero-padded", () => {
+    expect(formatHMS(10 * 3600 + 50 * 60)).toBe("10:50:00");
+    expect(formatHMS(5 * 60)).toBe("00:05:00");
+    expect(formatHMS(3600 + 14 * 60 + 42)).toBe("01:14:42");
+  });
+  it("renders a dash for non-finite", () => {
+    expect(formatHMS(NaN)).toBe("—");
   });
 });
