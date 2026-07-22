@@ -2,6 +2,7 @@
 
 import type { ScheduleRow } from "@/app/_lib/schedule";
 import type { Driver } from "@/app/_lib/drivers";
+import { readableTextColor } from "@/app/_lib/drivers";
 import { formatHMS } from "@/app/_lib/format";
 
 interface Props {
@@ -15,8 +16,7 @@ export default function ScheduleTable({ rows, drivers, driverByRun, onAssign }: 
   if (rows.length === 0) {
     return <div className="text-sm text-neutral-500">No schedule yet — enter a valid plan.</div>;
   }
-  const driverColor = (id: string | undefined) =>
-    drivers.find((d) => d.id === id)?.color ?? "transparent";
+  const findDriver = (id: string | undefined) => drivers.find((d) => d.id === id);
 
   return (
     <div className="overflow-x-auto">
@@ -35,6 +35,7 @@ export default function ScheduleTable({ rows, drivers, driverByRun, onAssign }: 
         <tbody>
           {rows.map((r) => {
             const assigned = driverByRun[r.run];
+            const assignedDriver = findDriver(assigned);
             return (
               <tr key={r.run} className="border-b border-neutral-900">
                 <td className="py-1 pr-3">{r.run}</td>
@@ -46,12 +47,17 @@ export default function ScheduleTable({ rows, drivers, driverByRun, onAssign }: 
                   <select
                     value={assigned ?? ""}
                     onChange={(e) => onAssign(r.run, e.target.value)}
-                    style={{ backgroundColor: driverColor(assigned) }}
-                    className="rounded border border-neutral-700 px-2 py-1 text-neutral-950 font-medium"
+                    style={{
+                      backgroundColor: assignedDriver ? assignedDriver.color : "transparent",
+                      color: assignedDriver ? readableTextColor(assignedDriver.color) : "#d4d4d4",
+                    }}
+                    className="rounded border border-neutral-700 px-2 py-1 font-medium"
                   >
-                    <option value="">—</option>
+                    <option value="" style={{ color: "#0a0a0a", backgroundColor: "#ffffff" }}>
+                      —
+                    </option>
                     {drivers.map((d) => (
-                      <option key={d.id} value={d.id}>
+                      <option key={d.id} value={d.id} style={{ color: "#0a0a0a", backgroundColor: "#ffffff" }}>
                         {d.name || "(unnamed)"}
                       </option>
                     ))}

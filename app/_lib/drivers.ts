@@ -24,3 +24,19 @@ export function newDriver(index: number): Driver {
     color: DRIVER_COLORS[index % DRIVER_COLORS.length]!,
   };
 }
+
+/**
+ * Pick near-black or near-white text for legibility on a given hex background,
+ * using perceived (sRGB-weighted) luminance. Falls back to dark text on a
+ * malformed colour.
+ */
+export function readableTextColor(hex: string): string {
+  const match = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
+  if (!match) return "#0a0a0a";
+  const int = parseInt(match[1]!, 16);
+  const r = (int >> 16) & 255;
+  const g = (int >> 8) & 255;
+  const b = int & 255;
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.55 ? "#0a0a0a" : "#f5f5f5";
+}
