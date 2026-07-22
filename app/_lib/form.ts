@@ -14,7 +14,7 @@ export interface FormState {
   tankCapacity: string;
   pitLaneTransit: string;
   fuelMargin: string;
-  refuelRate: string;
+  fullRefuelTime: string;
   changeTyres: boolean;
   tyreChange: string;
   tyreLife: string;
@@ -30,7 +30,7 @@ export const defaultFormState: FormState = {
   tankCapacity: "90",
   pitLaneTransit: "25",
   fuelMargin: "1",
-  refuelRate: "2.5",
+  fullRefuelTime: "36",
   changeTyres: false,
   tyreChange: "30",
   tyreLife: "",
@@ -42,7 +42,7 @@ function formatConverted(n: number): string {
   return s.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
-const FUEL_FIELDS = ["fuelPerLap", "tankCapacity", "refuelRate"] as const;
+const FUEL_FIELDS = ["fuelPerLap", "tankCapacity"] as const;
 type FuelField = (typeof FUEL_FIELDS)[number];
 
 /**
@@ -86,14 +86,16 @@ export function buildPlanInput(form: FormState, units: Units): PlanInput {
         }
       : { kind: "fixed-lap" as const, laps: Number(form.laps) };
 
+  const tankCapacityL = toLiters(form.tankCapacity, units);
+
   return {
     race,
     lapTimeS: parseLapTime(form.lapTime),
     fuelPerLapL: toLiters(form.fuelPerLap, units),
-    tankCapacityL: toLiters(form.tankCapacity, units),
+    tankCapacityL,
     pitLaneTransitS: Number(form.pitLaneTransit),
     fuelMarginLaps: Number(form.fuelMargin),
-    refuelRateLps: toLiters(form.refuelRate, units),
+    refuelRateLps: tankCapacityL / Number(form.fullRefuelTime),
     tyreChangeS: Number(form.tyreChange),
     changeTyres: form.changeTyres,
     tyreLifeLaps: form.tyreLife.trim() === "" ? undefined : Number(form.tyreLife),

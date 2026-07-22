@@ -110,13 +110,13 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label htmlFor="refuelRate" className={labelClass}>Refuel rate ({fuel}/s)</label>
+          <label htmlFor="fullRefuelTime" className={labelClass}>Full refuel time (s)</label>
           <input
-            id="refuelRate"
+            id="fullRefuelTime"
             className={fieldClass}
             inputMode="decimal"
-            value={form.refuelRate}
-            onChange={(e) => onChange({ refuelRate: e.target.value })}
+            value={form.fullRefuelTime}
+            onChange={(e) => onChange({ fullRefuelTime: e.target.value })}
           />
         </div>
         <div>

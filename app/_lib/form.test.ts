@@ -11,7 +11,7 @@ const timedForm: FormState = {
   tankCapacity: "90",
   pitLaneTransit: "25",
   fuelMargin: "1",
-  refuelRate: "2.5",
+  fullRefuelTime: "36",
   changeTyres: false,
   tyreChange: "0",
   tyreLife: "",
@@ -31,10 +31,11 @@ describe("buildPlanInput", () => {
   });
 
   it("converts fuel fields from gallons to liters", () => {
-    const input = buildPlanInput({ ...timedForm, fuelPerLap: "1", tankCapacity: "20", refuelRate: "1" }, "gallons");
+    const input = buildPlanInput({ ...timedForm, fuelPerLap: "1", tankCapacity: "20", fullRefuelTime: "36" }, "gallons");
     expect(input.fuelPerLapL).toBeCloseTo(3.785411784, 6);
     expect(input.tankCapacityL).toBeCloseTo(75.70823568, 6);
-    expect(input.refuelRateLps).toBeCloseTo(3.785411784, 6);
+    // rate = tankCapacityL (20 gal → 75.708 L) / 36 s
+    expect(input.refuelRateLps).toBeCloseTo(75.70823568 / 36, 6);
   });
 
   it("builds a fixed-lap PlanInput", () => {
@@ -66,7 +67,7 @@ describe("convertFormFuelUnits", () => {
     const result = convertFormFuelUnits(defaultFormState, "liters", "gallons");
     expect(result.fuelPerLap).toBe("0.79");
     expect(result.tankCapacity).toBe("23.78");
-    expect(result.refuelRate).toBe("0.66");
+    expect(result.fullRefuelTime).toBe(defaultFormState.fullRefuelTime);
   });
 
   it("returns the same object when from === to", () => {
