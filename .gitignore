@@ -6,3 +6,8 @@ dist/
 next-env.d.ts
 out/
 tsconfig.tsbuildinfo
+
+# Environment variables / secrets — never commit these
+.env
+.env.local
+.env*.local
