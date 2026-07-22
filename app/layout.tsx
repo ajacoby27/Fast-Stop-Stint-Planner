@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Stint Planner",
-  description: "iRacing endurance stint & fuel planner",
+  title: "Fast Stop Stint Planner",
+  description: "Plan fuel, tyres, drivers and pit strategy for iRacing endurance races.",
 };
 
 export default function RootLayout({
