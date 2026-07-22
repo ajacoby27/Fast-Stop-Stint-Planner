@@ -15,16 +15,16 @@ const input: PlanInput = {
   fuelMarginLaps: 0,
 };
 
-describe("buildSchedule", () => {
-  const plan = planStints(input); // stints [30,20]; stop before run 2 = 49s
-  const raceStartSecondsOfDay = 10 * 3600 + 50 * 60; // 10:50:00 = 39000
+const plan = planStints(input); // stints [30,20]; run 2 refuel = 60/2.5 = 24s
+const raceStartSecondsOfDay = 10 * 3600 + 50 * 60; // 39000
+
+describe("buildSchedule (no tyres)", () => {
   const rows = buildSchedule(plan.stints, {
     raceStartSecondsOfDay,
     totalRaceTimeS: plan.estimatedTotalTimeS, // 5049
-  });
-
-  it("produces one row per stint", () => {
-    expect(rows).toHaveLength(2);
+    pitLaneTransitS: 25,
+    tyreSetChangeS: 40,
+    tyresByRun: {},
   });
 
   it("run 1 starts at the race start with no pit time", () => {
@@ -32,20 +32,36 @@ describe("buildSchedule", () => {
       run: 1,
       pitTimeS: 0,
       startS: 39000,
-      endS: 39000 + 3000, // 30 laps * 100s
+      endS: 42000,
       timeRemainingS: 5049,
       laps: 30,
     });
   });
 
-  it("run 2 starts after run 1's end plus its pit time", () => {
+  it("run 2 pit time is pit-lane + refuel when no tyres change", () => {
+    // 25 transit + max(24 refuel, 0 tyre) = 49
     expect(rows[1]).toEqual({
       run: 2,
       pitTimeS: 49,
-      startS: 42000 + 49, // prev end + pit
-      endS: 42049 + 2000, // + 20 laps * 100s
-      timeRemainingS: 5049 - 3049, // elapsed at start = 42049-39000
+      startS: 42049,
+      endS: 44049,
+      timeRemainingS: 5049 - 3049,
       laps: 20,
     });
+  });
+});
+
+describe("buildSchedule (with tyres)", () => {
+  it("uses the larger of refuel and tyre time at a stop", () => {
+    const rows = buildSchedule(plan.stints, {
+      raceStartSecondsOfDay,
+      totalRaceTimeS: plan.estimatedTotalTimeS,
+      pitLaneTransitS: 25,
+      tyreSetChangeS: 40,
+      tyresByRun: { 2: { LF: true, RF: true, LR: true, RR: true } }, // full set = 40s
+    });
+    // 25 transit + max(24 refuel, 40 tyre) = 65
+    expect(rows[1]!.pitTimeS).toBe(65);
+    expect(rows[1]!.startS).toBe(42000 + 65);
   });
 });

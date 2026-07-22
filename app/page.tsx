@@ -53,8 +53,11 @@ export default function Home() {
       buildSchedule(plan.stints, {
         raceStartSecondsOfDay: timeToSecondsOfDay(startTime),
         totalRaceTimeS,
+        pitLaneTransitS: input.pitLaneTransitS,
+        tyreSetChangeS: 40,
+        tyresByRun: {},
       }),
-    [plan.stints, startTime, totalRaceTimeS],
+    [plan.stints, startTime, totalRaceTimeS, input.pitLaneTransitS],
   );
 
   const zones = useMemo(timeZones, []);
