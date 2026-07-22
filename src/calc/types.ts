@@ -15,6 +15,8 @@ export interface PlanInput {
   fuelMarginLaps: number;
 }
 
+export type PitLimiter = "fuel" | "tyre";
+
 export interface Stint {
   index: number;
   startLap: number;
@@ -24,11 +26,16 @@ export interface Stint {
   fuelAddedL: number;
   /**
    * Fuel in the tank at the start of this stint. Under the minimum-fuel
-   * strategy the car carries only what the stint needs, so this equals
-   * the stint's fuel burn.
+   * strategy the car carries only what the stint needs plus the reserve,
+   * so this equals the stint's fuel burn plus the fuel-margin reserve.
    */
   fuelStartL: number;
   tyresChanged: boolean;
+  refuelTimeS: number;
+  tyreTimeS: number;
+  serviceTimeS: number;
+  pitTimeS: number;
+  limiter: PitLimiter;
 }
 
 export interface StintPlan {
@@ -38,6 +45,7 @@ export interface StintPlan {
   totalFuelL: number;
   estimatedTotalTimeS: number;
   finalStintFuelMarginLaps: number;
+  totalPitTimeS: number;
   feasible: boolean;
   warnings: string[];
 }

@@ -1,4 +1,4 @@
-import type { PlanInput, Stint, StintPlan } from "./types";
+import type { PlanInput, Stint, StintPlan, PitLimiter } from "./types";
 
 export function maxStintLaps(input: PlanInput): number {
   const fuelLimited = Math.floor(input.tankCapacityL / input.fuelPerLapL);
@@ -9,12 +9,16 @@ export function maxStintLaps(input: PlanInput): number {
   return usable;
 }
 
+export function refuelTimeS(fuelToAddL: number, input: PlanInput): number {
+  return fuelToAddL / input.refuelRateLps;
+}
+
+export function tyreServiceTimeS(input: PlanInput): number {
+  return input.changeTyres ? input.tyreChangeS : 0;
+}
+
 export function serviceTimeS(fuelToAddL: number, input: PlanInput): number {
-  const refuelTime = fuelToAddL / input.refuelRateLps;
-  if (input.changeTyres) {
-    return Math.max(refuelTime, input.tyreChangeS);
-  }
-  return refuelTime;
+  return Math.max(refuelTimeS(fuelToAddL, input), tyreServiceTimeS(input));
 }
 
 export function stopTimeLostS(fuelToAddL: number, input: PlanInput): number {
@@ -113,12 +117,17 @@ export function planStints(input: PlanInput): StintPlan {
   const stints: Stint[] = [];
   let lap = 1;
   let totalFuelL = 0;
-  let stopTimeS = 0;
+  let totalPitTimeS = 0;
   lapCounts.forEach((laps, index) => {
     const burnL = laps * input.fuelPerLapL;
     const fuelAddedL = index === 0 ? 0 : burnL;
     const tyresChanged = index > 0 && input.changeTyres;
-    if (index > 0) stopTimeS += stopTimeLostS(fuelAddedL, input);
+    const rTime = index === 0 ? 0 : refuelTimeS(fuelAddedL, input);
+    const tTime = index === 0 ? 0 : tyreServiceTimeS(input);
+    const sTime = index === 0 ? 0 : Math.max(rTime, tTime);
+    const pTime = index === 0 ? 0 : input.pitLaneTransitS + sTime;
+    const limiter: PitLimiter = rTime >= tTime ? "fuel" : "tyre";
+    if (index > 0) totalPitTimeS += pTime;
     stints.push({
       index,
       startLap: lap,
@@ -128,6 +137,11 @@ export function planStints(input: PlanInput): StintPlan {
       fuelAddedL,
       fuelStartL: burnL + reserveL,
       tyresChanged,
+      refuelTimeS: rTime,
+      tyreTimeS: tTime,
+      serviceTimeS: sTime,
+      pitTimeS: pTime,
+      limiter,
     });
     lap += laps;
     totalFuelL += burnL;
@@ -139,8 +153,9 @@ export function planStints(input: PlanInput): StintPlan {
     totalLaps,
     pitStops: stints.length - 1,
     totalFuelL: totalFuelL + reserveL,
-    estimatedTotalTimeS: totalLaps * input.lapTimeS + stopTimeS,
+    estimatedTotalTimeS: totalLaps * input.lapTimeS + totalPitTimeS,
     finalStintFuelMarginLaps: maxStint - lastLaps,
+    totalPitTimeS,
     feasible: true,
     warnings,
   };
@@ -154,6 +169,7 @@ function emptyPlan(warnings: string[]): StintPlan {
     totalFuelL: 0,
     estimatedTotalTimeS: 0,
     finalStintFuelMarginLaps: 0,
+    totalPitTimeS: 0,
     feasible: false,
     warnings,
   };

@@ -296,3 +296,35 @@ describe("fuel margin", () => {
     expect(plan.stints[0]!.fuelStartL).toBeCloseTo(plan.stints[0]!.laps * 3 + 3, 6);
   });
 });
+
+describe("pit-stop breakdown", () => {
+  const plan = planStints(base); // stints [30,20], stop before stint 2 adds 60 L
+
+  it("computes refuel/tyre/service/pit time for the stop", () => {
+    const stop = plan.stints[1]!;
+    expect(stop.refuelTimeS).toBeCloseTo(24, 6); // 60 / 2.5
+    expect(stop.tyreTimeS).toBe(0);              // changeTyres false
+    expect(stop.serviceTimeS).toBeCloseTo(24, 6);
+    expect(stop.pitTimeS).toBeCloseTo(49, 6);    // 25 transit + 24
+    expect(stop.limiter).toBe("fuel");
+  });
+
+  it("zeroes the breakdown for the opening stint", () => {
+    const first = plan.stints[0]!;
+    expect(first.pitTimeS).toBe(0);
+    expect(first.refuelTimeS).toBe(0);
+  });
+
+  it("sums total pit time across stops", () => {
+    expect(plan.totalPitTimeS).toBeCloseTo(49, 6);
+  });
+
+  it("flags a stop as tyre-limited when tyre time exceeds refuel", () => {
+    // 30-lap stint refuel = 90/2.5 = 36s; tyreChange 50s > 36 -> tyre-limited
+    const p = planStints({ ...base, changeTyres: true, tyreChangeS: 50 });
+    const stop = p.stints[1]!;
+    expect(stop.limiter).toBe("tyre");
+    expect(stop.serviceTimeS).toBeCloseTo(50, 6);
+    expect(stop.tyresChanged).toBe(true);
+  });
+});
