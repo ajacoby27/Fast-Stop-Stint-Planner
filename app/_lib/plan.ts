@@ -1,0 +1,176 @@
+import { tyreTimeS, NO_TYRES, type TyreCorners } from "./tyres";
+
+export interface TeamPlanInput {
+  race: { kind: "timed"; durationS: number } | { kind: "fixed-lap"; laps: number };
+  lapTimeS: number;
+  baselineFuelPerLapL: number;
+  tankCapacityL: number;
+  fuelMarginLaps: number;
+  refuelRateLps: number;
+  pitLaneTransitS: number;
+  tyreSetChangeS: number;
+  raceStartSecondsOfDay: number;
+  /** Per-run fuel/lap override (liters), for runs whose driver has a target. */
+  fuelOverrideByRun: Record<number, number>;
+  tyresByRun: Record<number, TyreCorners>;
+}
+
+export interface RunPlan {
+  run: number;
+  laps: number;
+  startLap: number;
+  endLap: number;
+  fuelPerLapL: number;
+  fuelAddedL: number;
+  refuelTimeS: number;
+  tyreTimeS: number;
+  pitTimeS: number;
+  stintTimeS: number;
+  startS: number;
+  endS: number;
+  timeRemainingS: number;
+  tyreSOR: number;
+  tyreEOR: number;
+}
+
+export interface TeamPlan {
+  runs: RunPlan[];
+  totalLaps: number;
+  pitStops: number;
+  totalFuelL: number;
+  totalPitTimeS: number;
+  estDurationS: number;
+  feasible: boolean;
+  warnings: string[];
+}
+
+const CORNERS = ["LF", "RF", "LR", "RR"] as const;
+
+function emptyPlan(warnings: string[]): TeamPlan {
+  return {
+    runs: [],
+    totalLaps: 0,
+    pitStops: 0,
+    totalFuelL: 0,
+    totalPitTimeS: 0,
+    estDurationS: 0,
+    feasible: false,
+    warnings,
+  };
+}
+
+export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
+  const pos = (x: number) => Number.isFinite(x) && x > 0;
+  const nonNeg = (x: number) => Number.isFinite(x) && x >= 0;
+
+  if (
+    !pos(input.lapTimeS) ||
+    !pos(input.tankCapacityL) ||
+    !pos(input.refuelRateLps) ||
+    !pos(input.baselineFuelPerLapL) ||
+    !nonNeg(input.pitLaneTransitS) ||
+    !nonNeg(input.tyreSetChangeS) ||
+    !nonNeg(input.fuelMarginLaps)
+  ) {
+    return emptyPlan(["Enter valid positive race and car values."]);
+  }
+  const race = input.race;
+  const timed = race.kind === "timed";
+  if (race.kind === "timed" ? !pos(race.durationS) : !pos(race.laps)) {
+    return emptyPlan(["Enter a valid race length."]);
+  }
+
+  const rate = input.refuelRateLps;
+  const start = input.raceStartSecondsOfDay;
+  const durationS = race.kind === "timed" ? race.durationS : Infinity;
+  let lapsLeft = race.kind === "timed" ? Infinity : race.laps;
+
+  const runs: RunPlan[] = [];
+  let clock = 0;
+  let lapCursor = 1;
+  let totalFuelL = 0;
+  const age: Record<(typeof CORNERS)[number], number> = { LF: 0, RF: 0, LR: 0, RR: 0 };
+
+  for (let run = 1; run <= 500; run++) {
+    const override = input.fuelOverrideByRun[run];
+    const fpl = pos(override ?? NaN) ? override! : input.baselineFuelPerLapL;
+    const usableMax = Math.max(1, Math.floor(input.tankCapacityL / fpl) - input.fuelMarginLaps);
+    const isStop = run > 1;
+    const corners = isStop ? input.tyresByRun[run] ?? NO_TYRES : NO_TYRES;
+    const tTime = isStop ? tyreTimeS(corners, input.tyreSetChangeS) : 0;
+
+    let laps: number;
+    if (timed) {
+      const refuelEst = isStop ? (usableMax * fpl) / rate : 0;
+      const pitEst = isStop ? input.pitLaneTransitS + Math.max(refuelEst, tTime) : 0;
+      const remaining = durationS - clock - pitEst;
+      if (remaining <= 0) break;
+      const lapsFit = Math.floor(remaining / input.lapTimeS);
+      if (lapsFit < 1) break;
+      laps = Math.min(usableMax, lapsFit);
+    } else {
+      if (lapsLeft < 1) break;
+      laps = Math.min(usableMax, lapsLeft);
+    }
+
+    const refuelTimeS = isStop ? (laps * fpl) / rate : 0;
+    const pitTimeS = isStop ? input.pitLaneTransitS + Math.max(refuelTimeS, tTime) : 0;
+
+    if (isStop) {
+      for (const c of CORNERS) if (corners[c]) age[c] = 0;
+    }
+    const tyreSOR = Math.max(age.LF, age.RF, age.LR, age.RR);
+    for (const c of CORNERS) age[c] += laps;
+    const tyreEOR = Math.max(age.LF, age.RF, age.LR, age.RR);
+
+    clock += pitTimeS;
+    const startS = start + clock;
+    clock += laps * input.lapTimeS;
+    const endS = start + clock;
+
+    totalFuelL += laps * fpl;
+    runs.push({
+      run,
+      laps,
+      startLap: lapCursor,
+      endLap: lapCursor + laps - 1,
+      fuelPerLapL: fpl,
+      fuelAddedL: isStop ? laps * fpl : 0,
+      refuelTimeS,
+      tyreTimeS: tTime,
+      pitTimeS,
+      stintTimeS: laps * input.lapTimeS,
+      startS,
+      endS,
+      timeRemainingS: 0, // filled below
+      tyreSOR,
+      tyreEOR,
+    });
+
+    lapCursor += laps;
+    if (!timed) lapsLeft -= laps;
+
+    if (timed && laps < usableMax) break; // time-limited final stint
+    if (!timed && lapsLeft < 1) break;
+  }
+
+  if (runs.length === 0) return emptyPlan(["Race is too short to complete a stint."]);
+
+  const estDurationS = runs[runs.length - 1]!.endS - start;
+  const totalRaceTimeS = timed ? durationS : estDurationS;
+  for (const r of runs) {
+    r.timeRemainingS = Math.max(0, totalRaceTimeS - (r.startS - start));
+  }
+
+  const reserveL = input.fuelMarginLaps * input.baselineFuelPerLapL;
+  return {
+    runs,
+    totalLaps: runs.reduce((s, r) => s + r.laps, 0),
+    pitStops: runs.length - 1,
+    totalFuelL: totalFuelL + reserveL,
+    totalPitTimeS: runs.reduce((s, r) => s + r.pitTimeS, 0),
+    estDurationS,
+    feasible: true,
+    warnings: [],
+  };
+}
