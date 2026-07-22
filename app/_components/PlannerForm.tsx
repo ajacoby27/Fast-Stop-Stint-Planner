@@ -119,6 +119,16 @@ export default function PlannerForm({ form, units, onChange }: Props) {
             onChange={(e) => onChange({ refuelRate: e.target.value })}
           />
         </div>
+        <div>
+          <label htmlFor="fuelMargin" className={labelClass}>Fuel margin (laps)</label>
+          <input
+            id="fuelMargin"
+            className={fieldClass}
+            inputMode="numeric"
+            value={form.fuelMargin}
+            onChange={(e) => onChange({ fuelMargin: e.target.value })}
+          />
+        </div>
       </div>
 
       <div className="space-y-3 rounded border border-neutral-800 p-3">

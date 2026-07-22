@@ -54,6 +54,13 @@ describe("buildPlanInput", () => {
   });
 });
 
+describe("fuel margin field", () => {
+  it("passes fuelMarginLaps through buildPlanInput", () => {
+    const input = buildPlanInput({ ...timedForm, fuelMargin: "2" }, "liters");
+    expect(input.fuelMarginLaps).toBe(2);
+  });
+});
+
 describe("convertFormFuelUnits", () => {
   it("converts fuel fields L→gal using default form values", () => {
     const result = convertFormFuelUnits(defaultFormState, "liters", "gallons");
