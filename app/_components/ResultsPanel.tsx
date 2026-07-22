@@ -1,6 +1,6 @@
 import type { StintPlan } from "@/src/calc/types";
 import type { Units } from "@/app/_lib/form";
-import { formatFuel, formatBigDuration, formatMinSec, fuelUnitLabel, formatSeconds } from "@/app/_lib/format";
+import { formatFuel, formatMinSec, fuelUnitLabel } from "@/app/_lib/format";
 import StintTimeline from "./StintTimeline";
 
 interface Props {
@@ -36,12 +36,10 @@ export default function ResultsPanel({ plan, units }: Props) {
   const fuel = fuelUnitLabel(units);
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-3 gap-3">
         <Chip label="Total laps" value={String(plan.totalLaps)} />
         <Chip label="Pit stops" value={String(plan.pitStops)} />
         <Chip label={`Total fuel (${fuel})`} value={formatFuel(plan.totalFuelL, units)} />
-        <Chip label="Est. finish" value={formatBigDuration(plan.estimatedTotalTimeS)} />
-        <Chip label="Total pit time" value={formatBigDuration(plan.totalPitTimeS)} />
       </div>
 
       <StintTimeline stints={plan.stints} totalLaps={plan.totalLaps} />
@@ -58,11 +56,7 @@ export default function ResultsPanel({ plan, units }: Props) {
               <th className="py-1 pr-2">#</th>
               <th className="py-1 pr-2">Laps</th>
               <th className="py-1 pr-2">Time</th>
-              <th className="py-1 pr-2">Fuel add ({fuel})</th>
-              <th className="py-1 pr-2">Refuel</th>
-              <th className="py-1 pr-2">Tyre</th>
-              <th className="py-1 pr-2">Pit</th>
-              <th className="py-1">Tyres</th>
+              <th className="py-1">Fuel add ({fuel})</th>
             </tr>
           </thead>
           <tbody>
@@ -73,29 +67,7 @@ export default function ResultsPanel({ plan, units }: Props) {
                   {s.startLap}–{s.endLap}
                 </td>
                 <td className="py-1 pr-2">{formatMinSec(s.stintTimeS)}</td>
-                <td className="py-1 pr-2">
-                  {s.index === 0 ? "—" : formatFuel(s.fuelAddedL, units)}
-                </td>
-                <td
-                  className={
-                    "py-1 pr-2 " +
-                    (s.index > 0 && s.limiter === "fuel" ? "text-emerald-400 font-semibold" : "")
-                  }
-                >
-                  {s.index === 0 ? "—" : formatSeconds(s.refuelTimeS)}
-                </td>
-                <td
-                  className={
-                    "py-1 pr-2 " +
-                    (s.index > 0 && s.tyresChanged && s.limiter === "tyre"
-                      ? "text-amber-400 font-semibold"
-                      : "")
-                  }
-                >
-                  {s.index === 0 || !s.tyresChanged ? "—" : formatSeconds(s.tyreTimeS)}
-                </td>
-                <td className="py-1 pr-2">{s.index === 0 ? "—" : formatSeconds(s.pitTimeS)}</td>
-                <td className="py-1">{s.tyresChanged ? "✓" : "–"}</td>
+                <td className="py-1">{s.index === 0 ? "—" : formatFuel(s.fuelAddedL, units)}</td>
               </tr>
             ))}
           </tbody>
