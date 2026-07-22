@@ -14,7 +14,12 @@ export function sidesChanged(c: TyreCorners): number {
   return left + right;
 }
 
-/** Stationary tyre time: (sides changed ÷ 2) × full-set time. */
+/**
+ * Stationary tyre time: (sides changed ÷ 2) × full-set time.
+ * A non-finite full-set time (e.g. a blank/garbage input) yields 0 so it can
+ * never poison the schedule clock with NaN.
+ */
 export function tyreTimeS(c: TyreCorners, fullSetTimeS: number): number {
+  if (!Number.isFinite(fullSetTimeS)) return 0;
   return (sidesChanged(c) / 2) * fullSetTimeS;
 }

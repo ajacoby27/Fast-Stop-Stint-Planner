@@ -144,7 +144,7 @@ export default function Home() {
         {schedule.length > 0 && (
           <div className="mt-3 text-sm text-neutral-400">
             Total pit time <span className="text-neutral-200">{formatHMS(totalPitTimeS)}</span>
-            {" · "}Est. finish <span className="text-neutral-200">{formatBigDuration(estFinishS)}</span>
+            {" · "}Est. duration <span className="text-neutral-200">{formatBigDuration(estFinishS)}</span>
           </div>
         )}
       </section>

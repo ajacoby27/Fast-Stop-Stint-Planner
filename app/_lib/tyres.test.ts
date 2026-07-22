@@ -17,4 +17,9 @@ describe("tyreTimeS", () => {
     expect(tyreTimeS({ LF: true, RF: false, LR: true, RR: false }, 40)).toBe(20); // left side
     expect(tyreTimeS({ LF: true, RF: true, LR: true, RR: true }, 40)).toBe(40); // all four
   });
+
+  it("returns 0 for a non-finite full-set time", () => {
+    expect(tyreTimeS({ LF: true, RF: true, LR: true, RR: true }, NaN)).toBe(0);
+    expect(tyreTimeS({ LF: true, RF: false, LR: false, RR: false }, Infinity)).toBe(0);
+  });
 });
