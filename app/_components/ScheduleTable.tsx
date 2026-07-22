@@ -1,0 +1,68 @@
+"use client";
+
+import type { ScheduleRow } from "@/app/_lib/schedule";
+import type { Driver } from "@/app/_lib/drivers";
+import { formatHMS } from "@/app/_lib/format";
+
+interface Props {
+  rows: ScheduleRow[];
+  drivers: Driver[];
+  driverByRun: Record<number, string>;
+  onAssign: (run: number, driverId: string) => void;
+}
+
+export default function ScheduleTable({ rows, drivers, driverByRun, onAssign }: Props) {
+  if (rows.length === 0) {
+    return <div className="text-sm text-neutral-500">No schedule yet — enter a valid plan.</div>;
+  }
+  const driverColor = (id: string | undefined) =>
+    drivers.find((d) => d.id === id)?.color ?? "transparent";
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="text-left text-neutral-400">
+          <tr className="border-b border-neutral-800">
+            <th className="py-1 pr-3">Run #</th>
+            <th className="py-1 pr-3">Pit Time</th>
+            <th className="py-1 pr-3">Start</th>
+            <th className="py-1 pr-3">End</th>
+            <th className="py-1 pr-3">Time Remaining</th>
+            <th className="py-1 pr-3">Driver</th>
+            <th className="py-1"># Laps</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const assigned = driverByRun[r.run];
+            return (
+              <tr key={r.run} className="border-b border-neutral-900">
+                <td className="py-1 pr-3">{r.run}</td>
+                <td className="py-1 pr-3">{formatHMS(r.pitTimeS)}</td>
+                <td className="py-1 pr-3">{formatHMS(r.startS % 86400)}</td>
+                <td className="py-1 pr-3">{formatHMS(r.endS % 86400)}</td>
+                <td className="py-1 pr-3 text-emerald-400">{formatHMS(r.timeRemainingS)}</td>
+                <td className="py-1 pr-3">
+                  <select
+                    value={assigned ?? ""}
+                    onChange={(e) => onAssign(r.run, e.target.value)}
+                    style={{ backgroundColor: driverColor(assigned) }}
+                    className="rounded border border-neutral-700 px-2 py-1 text-neutral-950 font-medium"
+                  >
+                    <option value="">—</option>
+                    {drivers.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name || "(unnamed)"}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td className="py-1">{r.laps}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
