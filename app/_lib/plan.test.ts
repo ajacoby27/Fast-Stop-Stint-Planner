@@ -71,6 +71,20 @@ describe("buildTeamPlan guards", () => {
     expect(plan.runs).toHaveLength(0);
     expect(plan.warnings.length).toBeGreaterThan(0);
   });
+
+  it("is infeasible (not silently truncated) when fuel/lap is far too high for the tank", () => {
+    // fuel/lap 90 into a 90 L tank → usableMax clamps to 1; a long race can't be
+    // covered within the 500-run cap. Must report infeasible with a warning, not
+    // a truncated 'feasible' plan.
+    const plan = buildTeamPlan({
+      ...base,
+      baselineFuelPerLapL: 90,
+      race: { kind: "timed", durationS: 90000 },
+    });
+    expect(plan.feasible).toBe(false);
+    expect(plan.runs).toHaveLength(0);
+    expect(plan.warnings.join(" ")).toMatch(/fuel/i);
+  });
 });
 
 // keep NO_TYRES referenced so the import is used by the type surface

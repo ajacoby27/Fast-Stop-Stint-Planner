@@ -156,6 +156,7 @@ export default function Home() {
           <div className="mt-3 text-sm text-neutral-400">
             Total pit time <span className="text-neutral-200">{formatHMS(plan.totalPitTimeS)}</span>
             {" · "}Est. duration <span className="text-neutral-200">{formatBigDuration(plan.estDurationS)}</span>
+            {" · "}Times in <span className="text-neutral-200">{timezone}</span>
           </div>
         )}
       </section>

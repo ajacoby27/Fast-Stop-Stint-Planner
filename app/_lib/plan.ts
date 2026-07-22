@@ -90,6 +90,7 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
   let lapCursor = 1;
   let totalFuelL = 0;
   const age: Record<(typeof CORNERS)[number], number> = { LF: 0, RF: 0, LR: 0, RR: 0 };
+  let completed = false;
 
   for (let run = 1; run <= 500; run++) {
     const override = input.fuelOverrideByRun[run];
@@ -101,15 +102,28 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
 
     let laps: number;
     if (timed) {
+      // Size the stop with a FULL-stint refuel estimate. This is deliberately
+      // pessimistic for the final (shorter) stint — it can drop ~1 lap at the
+      // boundary, matching the conservative uniform engine. Do not "fix" this
+      // without updating the pinned baseline [29,29,29,2] test.
       const refuelEst = isStop ? (usableMax * fpl) / rate : 0;
       const pitEst = isStop ? input.pitLaneTransitS + Math.max(refuelEst, tTime) : 0;
       const remaining = durationS - clock - pitEst;
-      if (remaining <= 0) break;
+      if (remaining <= 0) {
+        completed = true;
+        break;
+      }
       const lapsFit = Math.floor(remaining / input.lapTimeS);
-      if (lapsFit < 1) break;
+      if (lapsFit < 1) {
+        completed = true;
+        break;
+      }
       laps = Math.min(usableMax, lapsFit);
     } else {
-      if (lapsLeft < 1) break;
+      if (lapsLeft < 1) {
+        completed = true;
+        break;
+      }
       laps = Math.min(usableMax, lapsLeft);
     }
 
@@ -150,11 +164,24 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
     lapCursor += laps;
     if (!timed) lapsLeft -= laps;
 
-    if (timed && laps < usableMax) break; // time-limited final stint
-    if (!timed && lapsLeft < 1) break;
+    if (timed && laps < usableMax) {
+      completed = true;
+      break; // time-limited final stint
+    }
+    // fixed-lap completion is detected by the top-of-loop `lapsLeft < 1` guard
   }
 
   if (runs.length === 0) return emptyPlan(["Race is too short to complete a stint."]);
+
+  // The loop only exits without `completed` by hitting the 500-run cap, which
+  // means the stints are so short (usually a fuel/lap far too high for the tank,
+  // e.g. a units mix-up) that the plan can't cover the race. Don't present that
+  // truncated result as a valid plan.
+  if (!completed) {
+    return emptyPlan([
+      "Fuel per lap looks too high for the tank — check the fuel value and units.",
+    ]);
+  }
 
   const estDurationS = runs[runs.length - 1]!.endS - start;
   const totalRaceTimeS = timed ? durationS : estDurationS;
