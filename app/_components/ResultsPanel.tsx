@@ -1,10 +1,10 @@
-import type { StintPlan } from "@/src/calc/types";
+import type { TeamPlan } from "@/app/_lib/plan";
 import type { Units } from "@/app/_lib/form";
 import { formatFuel, formatMinSec, fuelUnitLabel } from "@/app/_lib/format";
 import StintTimeline from "./StintTimeline";
 
 interface Props {
-  plan: StintPlan;
+  plan: TeamPlan;
   units: Units;
 }
 
@@ -42,12 +42,7 @@ export default function ResultsPanel({ plan, units }: Props) {
         <Chip label={`Total fuel (${fuel})`} value={formatFuel(plan.totalFuelL, units)} />
       </div>
 
-      <StintTimeline stints={plan.stints} totalLaps={plan.totalLaps} />
-
-      <div className="text-sm text-neutral-400">
-        Final-stint spare fuel: {plan.finalStintFuelMarginLaps} lap
-        {plan.finalStintFuelMarginLaps === 1 ? "" : "s"}
-      </div>
+      <StintTimeline runs={plan.runs} totalLaps={plan.totalLaps} />
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -60,14 +55,14 @@ export default function ResultsPanel({ plan, units }: Props) {
             </tr>
           </thead>
           <tbody>
-            {plan.stints.map((s) => (
-              <tr key={s.index} className="border-b border-neutral-900">
-                <td className="py-1 pr-2">{s.index + 1}</td>
+            {plan.runs.map((r) => (
+              <tr key={r.run} className="border-b border-neutral-900">
+                <td className="py-1 pr-2">{r.run}</td>
                 <td className="py-1 pr-2">
-                  {s.startLap}–{s.endLap}
+                  {r.startLap}–{r.endLap}
                 </td>
-                <td className="py-1 pr-2">{formatMinSec(s.stintTimeS)}</td>
-                <td className="py-1">{s.index === 0 ? "—" : formatFuel(s.fuelAddedL, units)}</td>
+                <td className="py-1 pr-2">{formatMinSec(r.stintTimeS)}</td>
+                <td className="py-1">{r.run === 1 ? "—" : formatFuel(r.fuelAddedL, units)}</td>
               </tr>
             ))}
           </tbody>

@@ -1,23 +1,23 @@
-import type { Stint } from "@/src/calc/types";
+import type { RunPlan } from "@/app/_lib/plan";
 
 interface Props {
-  stints: Stint[];
+  runs: RunPlan[];
   totalLaps: number;
 }
 
-/** Horizontal bar: each stint sized by its share of total laps, split by pit gaps. */
-export default function StintTimeline({ stints, totalLaps }: Props) {
-  if (stints.length === 0 || totalLaps <= 0) return null;
+/** Horizontal bar: each run sized by its share of total laps. */
+export default function StintTimeline({ runs, totalLaps }: Props) {
+  if (runs.length === 0 || totalLaps <= 0) return null;
   return (
     <div className="flex h-8 w-full gap-0.5 overflow-hidden rounded">
-      {stints.map((s) => (
+      {runs.map((r) => (
         <div
-          key={s.index}
-          title={`Stint ${s.index + 1}: laps ${s.startLap}–${s.endLap}`}
+          key={r.run}
+          title={`Run ${r.run}: laps ${r.startLap}–${r.endLap}`}
           className="flex items-center justify-center bg-emerald-600 text-[11px] text-white"
-          style={{ flexGrow: s.laps, flexBasis: 0 }}
+          style={{ flexGrow: r.laps, flexBasis: 0 }}
         >
-          {s.laps}
+          {r.laps}
         </div>
       ))}
     </div>

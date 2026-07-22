@@ -1,6 +1,6 @@
 "use client";
 
-import type { ScheduleRow } from "@/app/_lib/schedule";
+import type { RunPlan } from "@/app/_lib/plan";
 import type { Driver } from "@/app/_lib/drivers";
 import { readableTextColor } from "@/app/_lib/drivers";
 import type { TyreCorners } from "@/app/_lib/tyres";
@@ -8,7 +8,7 @@ import { NO_TYRES } from "@/app/_lib/tyres";
 import { formatHMS } from "@/app/_lib/format";
 
 interface Props {
-  rows: ScheduleRow[];
+  runs: RunPlan[];
   drivers: Driver[];
   driverByRun: Record<number, string>;
   tyresByRun: Record<number, TyreCorners>;
@@ -19,14 +19,14 @@ interface Props {
 const CORNERS: (keyof TyreCorners)[] = ["LF", "RF", "LR", "RR"];
 
 export default function ScheduleTable({
-  rows,
+  runs,
   drivers,
   driverByRun,
   tyresByRun,
   onAssign,
   onToggleTyre,
 }: Props) {
-  if (rows.length === 0) {
+  if (runs.length === 0) {
     return <div className="text-sm text-neutral-500">No schedule yet — enter a valid plan.</div>;
   }
   const findDriver = (id: string | undefined) => drivers.find((d) => d.id === id);
@@ -43,11 +43,13 @@ export default function ScheduleTable({
             <th className="py-1 pr-3">Time Remaining</th>
             <th className="py-1 pr-3">Driver</th>
             <th className="py-1 pr-3">Tyres</th>
+            <th className="py-1 pr-3">SOR</th>
+            <th className="py-1 pr-3">EOR</th>
             <th className="py-1"># Laps</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
+          {runs.map((r) => {
             const assigned = driverByRun[r.run];
             const assignedDriver = findDriver(assigned);
             const corners = tyresByRun[r.run] ?? NO_TYRES;
@@ -97,6 +99,8 @@ export default function ScheduleTable({
                     </div>
                   )}
                 </td>
+                <td className="py-1 pr-3">{r.tyreSOR}</td>
+                <td className="py-1 pr-3">{r.tyreEOR}</td>
                 <td className="py-1">{r.laps}</td>
               </tr>
             );

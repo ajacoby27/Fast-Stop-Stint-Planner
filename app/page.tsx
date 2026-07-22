@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import { defaultFormState, buildPlanInput, convertFormFuelUnits, type FormState, type Units } from "@/app/_lib/form";
 import { segButtonClass, formatHMS, formatBigDuration } from "@/app/_lib/format";
-import { planStints } from "@/src/calc/engine";
-import { buildSchedule } from "@/app/_lib/schedule";
-import type { Driver } from "@/app/_lib/drivers";
+import { gallonsToLiters } from "@/src/calc/units";
+import { buildTeamPlan } from "@/app/_lib/plan";
+import { convertDriverFuelUnits, type Driver } from "@/app/_lib/drivers";
 import type { TyreCorners } from "@/app/_lib/tyres";
 import PlannerForm from "@/app/_components/PlannerForm";
 import ResultsPanel from "@/app/_components/ResultsPanel";
@@ -45,21 +45,35 @@ export default function Home() {
   });
 
   const input = useMemo(() => buildPlanInput(form, units), [form, units]);
-  const plan = useMemo(() => planStints(input), [input]);
 
-  const totalRaceTimeS =
-    input.race.kind === "timed" ? input.race.durationS : plan.estimatedTotalTimeS;
+  const fuelOverrideByRun = useMemo(() => {
+    const map: Record<number, number> = {};
+    for (const [runStr, driverId] of Object.entries(driverByRun)) {
+      const d = drivers.find((x) => x.id === driverId);
+      if (!d) continue;
+      const n = Number(d.fuelTarget);
+      if (d.fuelTarget.trim() === "" || !(Number.isFinite(n) && n > 0)) continue;
+      map[Number(runStr)] = units === "gallons" ? gallonsToLiters(n) : n;
+    }
+    return map;
+  }, [driverByRun, drivers, units]);
 
-  const schedule = useMemo(
+  const plan = useMemo(
     () =>
-      buildSchedule(plan.stints, {
-        raceStartSecondsOfDay: timeToSecondsOfDay(startTime),
-        totalRaceTimeS,
+      buildTeamPlan({
+        race: input.race,
+        lapTimeS: input.lapTimeS,
+        baselineFuelPerLapL: input.fuelPerLapL,
+        tankCapacityL: input.tankCapacityL,
+        fuelMarginLaps: input.fuelMarginLaps,
+        refuelRateLps: input.refuelRateLps,
         pitLaneTransitS: input.pitLaneTransitS,
         tyreSetChangeS: Number(form.tyreSetChange),
+        raceStartSecondsOfDay: timeToSecondsOfDay(startTime),
+        fuelOverrideByRun,
         tyresByRun,
       }),
-    [plan.stints, startTime, totalRaceTimeS, input.pitLaneTransitS, form.tyreSetChange, tyresByRun],
+    [input, form.tyreSetChange, startTime, fuelOverrideByRun, tyresByRun],
   );
 
   const zones = useMemo(timeZones, []);
@@ -67,6 +81,7 @@ export default function Home() {
   const onChange = (patch: Partial<FormState>) => setForm((prev) => ({ ...prev, ...patch }));
   const onUnitsChange = (next: Units) => {
     setForm((prev) => convertFormFuelUnits(prev, units, next));
+    setDrivers((prev) => convertDriverFuelUnits(prev, units, next));
     setUnits(next);
   };
   const onAssign = (run: number, driverId: string) =>
@@ -79,10 +94,6 @@ export default function Home() {
 
   const fieldClass =
     "rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500";
-
-  const totalPitTimeS = schedule.reduce((sum, r) => sum + r.pitTimeS, 0);
-  const lastRow = schedule[schedule.length - 1];
-  const estFinishS = lastRow ? lastRow.endS - timeToSecondsOfDay(startTime) : 0;
 
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-8">
@@ -129,22 +140,22 @@ export default function Home() {
               ))}
             </select>
           </div>
-          <div className="min-w-[220px] flex-1">
+          <div className="min-w-[260px] flex-1">
             <DriversRoster drivers={drivers} onChange={setDrivers} />
           </div>
         </div>
         <ScheduleTable
-          rows={schedule}
+          runs={plan.runs}
           drivers={drivers}
           driverByRun={driverByRun}
           tyresByRun={tyresByRun}
           onAssign={onAssign}
           onToggleTyre={onToggleTyre}
         />
-        {schedule.length > 0 && (
+        {plan.runs.length > 0 && (
           <div className="mt-3 text-sm text-neutral-400">
-            Total pit time <span className="text-neutral-200">{formatHMS(totalPitTimeS)}</span>
-            {" · "}Est. duration <span className="text-neutral-200">{formatBigDuration(estFinishS)}</span>
+            Total pit time <span className="text-neutral-200">{formatHMS(plan.totalPitTimeS)}</span>
+            {" · "}Est. duration <span className="text-neutral-200">{formatBigDuration(plan.estDurationS)}</span>
           </div>
         )}
       </section>
