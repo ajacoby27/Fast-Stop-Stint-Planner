@@ -37,3 +37,13 @@ export function formatMinSec(totalSeconds: number): string {
   const seconds = whole - minutes * 60;
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
+
+/** Format a short pit/service duration: "49s" under a minute, else "m:ss". */
+export function formatSeconds(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds)) return "—";
+  const whole = Math.round(totalSeconds);
+  if (whole < 60) return `${whole}s`;
+  const minutes = Math.floor(whole / 60);
+  const seconds = whole - minutes * 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}

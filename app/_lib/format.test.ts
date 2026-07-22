@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fuelUnitLabel, formatFuel, formatBigDuration, formatMinSec } from "./format";
+import { fuelUnitLabel, formatFuel, formatBigDuration, formatMinSec, formatSeconds } from "./format";
 
 describe("fuelUnitLabel", () => {
   it("labels liters and gallons", () => {
@@ -36,5 +36,17 @@ describe("formatMinSec", () => {
   it("formats mm:ss with padding", () => {
     expect(formatMinSec(52 * 60 + 30)).toBe("52:30");
     expect(formatMinSec(19 * 60 + 5)).toBe("19:05");
+  });
+});
+
+describe("formatSeconds", () => {
+  it("shows bare seconds under a minute", () => {
+    expect(formatSeconds(49)).toBe("49s");
+  });
+  it("shows m:ss at or over a minute", () => {
+    expect(formatSeconds(184)).toBe("3:04");
+  });
+  it("renders a dash for non-finite", () => {
+    expect(formatSeconds(NaN)).toBe("—");
   });
 });
