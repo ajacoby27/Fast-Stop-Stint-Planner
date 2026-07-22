@@ -15,9 +15,7 @@ export interface FormState {
   pitLaneTransit: string;
   fuelMargin: string;
   fullRefuelTime: string;
-  changeTyres: boolean;
-  tyreChange: string;
-  tyreLife: string;
+  tyreSetChange: string;
 }
 
 export const defaultFormState: FormState = {
@@ -31,9 +29,7 @@ export const defaultFormState: FormState = {
   pitLaneTransit: "25",
   fuelMargin: "1",
   fullRefuelTime: "36",
-  changeTyres: false,
-  tyreChange: "30",
-  tyreLife: "",
+  tyreSetChange: "30",
 };
 
 /** Format a converted fuel number: 2 decimals, strip trailing zeros and trailing dot. */
@@ -96,8 +92,8 @@ export function buildPlanInput(form: FormState, units: Units): PlanInput {
     pitLaneTransitS: Number(form.pitLaneTransit),
     fuelMarginLaps: Number(form.fuelMargin),
     refuelRateLps: tankCapacityL / Number(form.fullRefuelTime),
-    tyreChangeS: Number(form.tyreChange),
-    changeTyres: form.changeTyres,
-    tyreLifeLaps: form.tyreLife.trim() === "" ? undefined : Number(form.tyreLife),
+    tyreChangeS: 0,
+    changeTyres: false,
+    tyreLifeLaps: undefined,
   };
 }

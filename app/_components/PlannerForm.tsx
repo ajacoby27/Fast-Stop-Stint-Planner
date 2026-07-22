@@ -129,42 +129,16 @@ export default function PlannerForm({ form, units, onChange }: Props) {
             onChange={(e) => onChange({ fuelMargin: e.target.value })}
           />
         </div>
-      </div>
-
-      <div className="space-y-3 rounded border border-neutral-800 p-3">
-        <label className="flex items-center gap-2 text-sm text-neutral-200">
+        <div>
+          <label htmlFor="tyreSetChange" className={labelClass}>Tyre set change (s)</label>
           <input
-            type="checkbox"
-            checked={form.changeTyres}
-            onChange={(e) => onChange({ changeTyres: e.target.checked })}
-            className="accent-emerald-500"
+            id="tyreSetChange"
+            className={fieldClass}
+            inputMode="decimal"
+            value={form.tyreSetChange}
+            onChange={(e) => onChange({ tyreSetChange: e.target.value })}
           />
-          Change tyres at stops
-        </label>
-        {form.changeTyres && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="tyreChange" className={labelClass}>Tyre change (s)</label>
-              <input
-                id="tyreChange"
-                className={fieldClass}
-                inputMode="decimal"
-                value={form.tyreChange}
-                onChange={(e) => onChange({ tyreChange: e.target.value })}
-              />
-            </div>
-            <div>
-              <label htmlFor="tyreLife" className={labelClass}>Tyre life (laps, optional)</label>
-              <input
-                id="tyreLife"
-                className={fieldClass}
-                inputMode="numeric"
-                value={form.tyreLife}
-                onChange={(e) => onChange({ tyreLife: e.target.value })}
-              />
-            </div>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

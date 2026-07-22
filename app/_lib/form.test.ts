@@ -12,9 +12,7 @@ const timedForm: FormState = {
   pitLaneTransit: "25",
   fuelMargin: "1",
   fullRefuelTime: "36",
-  changeTyres: false,
-  tyreChange: "0",
-  tyreLife: "",
+  tyreSetChange: "30",
 };
 
 describe("buildPlanInput", () => {
@@ -41,13 +39,6 @@ describe("buildPlanInput", () => {
   it("builds a fixed-lap PlanInput", () => {
     const input = buildPlanInput({ ...timedForm, raceFormat: "fixed-lap", laps: "50" }, "liters");
     expect(input.race).toEqual({ kind: "fixed-lap", laps: 50 });
-  });
-
-  it("passes tyre life only when provided", () => {
-    const input = buildPlanInput({ ...timedForm, changeTyres: true, tyreChange: "30", tyreLife: "12" }, "liters");
-    expect(input.changeTyres).toBe(true);
-    expect(input.tyreChangeS).toBe(30);
-    expect(input.tyreLifeLaps).toBe(12);
   });
 
   it("provides usable defaults", () => {
