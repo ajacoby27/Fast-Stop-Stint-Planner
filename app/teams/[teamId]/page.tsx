@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getTeam, getMyRole, getRaces } from "@/app/_lib/db";
+import { createRaceAction } from "@/app/teams/actions";
+
+export default async function TeamPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ teamId: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { teamId } = await params;
+  const { error } = await searchParams;
+  const team = await getTeam(teamId);
+  if (!team) redirect("/dashboard");
+  const role = await getMyRole(teamId);
+  if (!role) redirect("/dashboard");
+  const races = await getRaces(teamId);
+  const isManager = role === "manager";
+
+  return (
+    <main className="mx-auto max-w-3xl p-6 sm:p-8">
+      <Link href="/dashboard" className="text-xs text-neutral-500 hover:text-emerald-400">
+        ← Dashboard
+      </Link>
+      <header className="mb-6 mt-1 flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-emerald-400">{team.name}</h1>
+        <div className="text-right text-sm">
+          <div className="text-neutral-500">Join code</div>
+          <div className="font-mono text-lg tracking-widest text-neutral-100">{team.join_code}</div>
+        </div>
+      </header>
+
+      {error && <p className="mb-4 rounded bg-red-950/50 px-3 py-2 text-sm text-red-300">{error}</p>}
+
+      <section className="mb-8">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Races</h2>
+        {races.length === 0 ? (
+          <p className="text-neutral-500">No races yet{isManager ? " — create one below." : "."}</p>
+        ) : (
+          <ul className="space-y-2">
+            {races.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={`/races/${r.id}`}
+                  className="block rounded-lg border border-neutral-800 bg-neutral-900/40 px-4 py-3 font-medium text-neutral-100 hover:border-emerald-600"
+                >
+                  {r.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {isManager && (
+        <section className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Create a race</h2>
+          <form action={createRaceAction} className="flex gap-3">
+            <input type="hidden" name="teamId" value={teamId} />
+            <input
+              name="name"
+              required
+              placeholder="e.g. Road America 6 Hours"
+              className="flex-1 rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500"
+            />
+            <button className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500">Add race</button>
+          </form>
+        </section>
+      )}
+    </main>
+  );
+}

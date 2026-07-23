@@ -1,0 +1,22 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getRace } from "@/app/_lib/db";
+import Planner from "@/app/_components/Planner";
+
+export default async function RacePage({ params }: { params: Promise<{ raceId: string }> }) {
+  const { raceId } = await params;
+  const race = await getRace(raceId);
+  if (!race) redirect("/dashboard");
+
+  return (
+    <div>
+      <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-8">
+        <Link href={`/teams/${race.team_id}`} className="text-xs text-neutral-500 hover:text-emerald-400">
+          ← Team
+        </Link>
+        <h1 className="mt-1 text-xl font-bold text-neutral-100">{race.name}</h1>
+      </div>
+      <Planner />
+    </div>
+  );
+}
