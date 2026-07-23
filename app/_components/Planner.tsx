@@ -32,13 +32,19 @@ function timeZones(): string[] {
   return ["UTC", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Australia/Sydney"];
 }
 
-export default function Planner({ raceId }: { raceId?: string }) {
+export default function Planner({
+  raceId,
+  initialStartTime,
+}: {
+  raceId?: string;
+  initialStartTime?: string;
+}) {
   const [form, setForm] = useState<FormState>(defaultFormState);
   const [units, setUnits] = useState<Units>("liters");
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [driverByRun, setDriverByRun] = useState<Record<number, string>>({});
   const [tyresByRun, setTyresByRun] = useState<Record<number, TyreCorners>>({});
-  const [startTime, setStartTime] = useState("14:00");
+  const [startTime, setStartTime] = useState(initialStartTime || "14:00");
   const [timezone, setTimezone] = useState(() => {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";

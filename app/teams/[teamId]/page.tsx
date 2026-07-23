@@ -44,9 +44,14 @@ export default async function TeamPage({
               <li key={r.id}>
                 <Link
                   href={`/races/${r.id}`}
-                  className="block rounded-lg border border-neutral-800 bg-neutral-900/40 px-4 py-3 font-medium text-neutral-100 hover:border-emerald-600"
+                  className="block rounded-lg border border-neutral-800 bg-neutral-900/40 px-4 py-3 hover:border-emerald-600"
                 >
-                  {r.name}
+                  <span className="font-medium text-neutral-100">{r.name}</span>
+                  {(r.race_date || r.start_time) && (
+                    <span className="ml-2 text-xs text-neutral-500">
+                      {[r.race_date, r.start_time].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -57,14 +62,36 @@ export default async function TeamPage({
       {isManager && (
         <section className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Create a race</h2>
-          <form action={createRaceAction} className="flex gap-3">
+          <form action={createRaceAction} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="teamId" value={teamId} />
-            <input
-              name="name"
-              required
-              placeholder="e.g. Road America 6 Hours"
-              className="flex-1 rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500"
-            />
+            <div className="min-w-[200px] flex-1">
+              <label htmlFor="race-name" className="mb-1 block text-xs text-neutral-500">Race name</label>
+              <input
+                id="race-name"
+                name="name"
+                required
+                placeholder="e.g. Road America 6 Hours"
+                className="w-full rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+            <div>
+              <label htmlFor="race-date" className="mb-1 block text-xs text-neutral-500">Date</label>
+              <input
+                id="race-date"
+                name="raceDate"
+                type="date"
+                className="rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+            <div>
+              <label htmlFor="race-start" className="mb-1 block text-xs text-neutral-500">Start time</label>
+              <input
+                id="race-start"
+                name="startTime"
+                type="time"
+                className="rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
             <button className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500">Add race</button>
           </form>
         </section>

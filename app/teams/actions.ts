@@ -25,9 +25,16 @@ export async function joinTeamAction(formData: FormData) {
 export async function createRaceAction(formData: FormData) {
   const teamId = String(formData.get("teamId") ?? "");
   const name = String(formData.get("name") ?? "").trim();
+  const raceDate = String(formData.get("raceDate") ?? "").trim();
+  const startTime = String(formData.get("startTime") ?? "").trim();
   if (!name) redirect(`/teams/${teamId}?error=` + encodeURIComponent("Enter a race name."));
   const supabase = await createClient();
-  const { error } = await supabase.from("races").insert({ team_id: teamId, name });
+  const { error } = await supabase.from("races").insert({
+    team_id: teamId,
+    name,
+    race_date: raceDate || null,
+    start_time: startTime || null,
+  });
   if (error) redirect(`/teams/${teamId}?error=` + encodeURIComponent(error.message));
   revalidatePath(`/teams/${teamId}`);
   redirect(`/teams/${teamId}`);

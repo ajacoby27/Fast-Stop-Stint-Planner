@@ -15,8 +15,13 @@ export default async function RacePage({ params }: { params: Promise<{ raceId: s
           ← Team
         </Link>
         <h1 className="mt-1 text-xl font-bold text-neutral-100">{race.name}</h1>
+        {(race.race_date || race.start_time) && (
+          <p className="text-sm text-neutral-400">
+            {[race.race_date, race.start_time].filter(Boolean).join(" · ")}
+          </p>
+        )}
       </div>
-      <Planner raceId={race.id} />
+      <Planner raceId={race.id} initialStartTime={race.start_time ?? undefined} />
     </div>
   );
 }

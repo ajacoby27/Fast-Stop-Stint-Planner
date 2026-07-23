@@ -26,9 +26,15 @@ create table if not exists public.races (
   id uuid primary key default gen_random_uuid(),
   team_id uuid not null references public.teams (id) on delete cascade,
   name text not null,
+  race_date date,
+  start_time text,
   created_by uuid not null default auth.uid() references auth.users (id),
   created_at timestamptz not null default now()
 );
+
+-- For databases created before these columns existed:
+alter table public.races add column if not exists race_date date;
+alter table public.races add column if not exists start_time text;
 
 -- ---------------------------------------------------------------------------
 -- Membership helpers (SECURITY DEFINER so policies don't recurse on team_members)

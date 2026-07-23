@@ -16,6 +16,8 @@ export interface Race {
   name: string;
   team_id: string;
   created_at: string;
+  race_date: string | null;
+  start_time: string | null;
 }
 
 interface MembershipRow {
@@ -64,7 +66,7 @@ export async function getRaces(teamId: string): Promise<Race[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("races")
-    .select("id, name, team_id, created_at")
+    .select("id, name, team_id, created_at, race_date, start_time")
     .eq("team_id", teamId)
     .order("created_at", { ascending: false });
   return (data ?? []) as Race[];
@@ -74,7 +76,7 @@ export async function getRace(raceId: string): Promise<Race | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("races")
-    .select("id, name, team_id, created_at")
+    .select("id, name, team_id, created_at, race_date, start_time")
     .eq("id", raceId)
     .maybeSingle();
   return (data as Race | null) ?? null;
