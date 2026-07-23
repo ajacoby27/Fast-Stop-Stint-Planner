@@ -2,13 +2,24 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/auth/actions";
+import { getMyTeams } from "@/app/_lib/db";
+import { createTeamAction, joinTeamAction } from "@/app/teams/actions";
 
-export default async function DashboardPage() {
+const inputClass =
+  "w-full rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500";
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+  const teams = await getMyTeams();
 
   return (
     <main className="mx-auto max-w-3xl p-6 sm:p-8">
@@ -21,11 +32,45 @@ export default async function DashboardPage() {
           </form>
         </div>
       </header>
-      <div className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-6">
-        <p className="text-neutral-300">You&apos;re signed in. Teams and races are coming next.</p>
-        <Link href="/planner" className="mt-4 inline-block text-emerald-400 hover:underline">
-          Open the planner →
-        </Link>
+
+      {error && <p className="mb-4 rounded bg-red-950/50 px-3 py-2 text-sm text-red-300">{error}</p>}
+
+      <section className="mb-8">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Your teams</h2>
+        {teams.length === 0 ? (
+          <p className="text-neutral-500">No teams yet — create one or join with a code below.</p>
+        ) : (
+          <ul className="space-y-2">
+            {teams.map((t) => (
+              <li key={t.id}>
+                <Link
+                  href={`/teams/${t.id}`}
+                  className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/40 px-4 py-3 hover:border-emerald-600"
+                >
+                  <span className="font-medium text-neutral-100">{t.name}</span>
+                  <span className="text-xs uppercase tracking-wide text-neutral-500">{t.role}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <section className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Create a team</h2>
+          <form action={createTeamAction} className="space-y-3">
+            <input name="name" required placeholder="Team name" className={inputClass} />
+            <button className="w-full rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500">Create team</button>
+          </form>
+        </section>
+        <section className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Join a team</h2>
+          <form action={joinTeamAction} className="space-y-3">
+            <input name="code" required placeholder="Join code" className={inputClass} />
+            <button className="w-full rounded-lg border border-neutral-700 px-4 py-2 font-semibold text-neutral-200 hover:border-emerald-500">Join team</button>
+          </form>
+        </section>
       </div>
     </main>
   );
