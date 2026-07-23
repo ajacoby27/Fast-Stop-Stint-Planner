@@ -12,6 +12,8 @@ import PlannerForm from "@/app/_components/PlannerForm";
 import ResultsPanel from "@/app/_components/ResultsPanel";
 import DriversRoster from "@/app/_components/DriversRoster";
 import ScheduleTable from "@/app/_components/ScheduleTable";
+import PlansPanel from "@/app/_components/PlansPanel";
+import type { PlannerState } from "@/app/_lib/plannerState";
 
 function timeToSecondsOfDay(hhmm: string): number {
   const [h, m] = hhmm.split(":");
@@ -30,7 +32,7 @@ function timeZones(): string[] {
   return ["UTC", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Australia/Sydney"];
 }
 
-export default function Planner() {
+export default function Planner({ raceId }: { raceId?: string }) {
   const [form, setForm] = useState<FormState>(defaultFormState);
   const [units, setUnits] = useState<Units>("liters");
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -93,6 +95,18 @@ export default function Planner() {
       return { ...prev, [run]: { ...current, [corner]: !current[corner] } };
     });
 
+  const loadState = (s: PlannerState) => {
+    setForm(s.form);
+    setUnits(s.units);
+    setDrivers(s.drivers);
+    setDriverByRun(s.driverByRun);
+    setTyresByRun(s.tyresByRun);
+    setStartTime(s.startTime);
+    setTimezone(s.timezone);
+  };
+
+  const currentState: PlannerState = { form, units, drivers, driverByRun, tyresByRun, startTime, timezone };
+
   const fieldClass =
     "rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500";
 
@@ -113,6 +127,8 @@ export default function Planner() {
           ))}
         </div>
       </header>
+
+      {raceId && <PlansPanel raceId={raceId} state={currentState} onLoad={loadState} />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">

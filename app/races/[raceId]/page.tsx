@@ -16,7 +16,7 @@ export default async function RacePage({ params }: { params: Promise<{ raceId: s
         </Link>
         <h1 className="mt-1 text-xl font-bold text-neutral-100">{race.name}</h1>
       </div>
-      <Planner />
+      <Planner raceId={race.id} />
     </div>
   );
 }
