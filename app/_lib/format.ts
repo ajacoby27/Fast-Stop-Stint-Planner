@@ -58,3 +58,20 @@ export function formatHMS(totalSeconds: number): string {
   const pad = (n: number) => n.toString().padStart(2, "0");
   return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
 }
+
+/**
+ * Format a clock-of-day time. 24h → "14:05:00"; 12h → "2:05:00 PM".
+ * Wraps seconds into a single day.
+ */
+export function formatClock(totalSeconds: number, hour12: boolean): string {
+  if (!Number.isFinite(totalSeconds)) return "—";
+  const whole = ((Math.round(totalSeconds) % 86400) + 86400) % 86400;
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const s = whole % 60;
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  if (!hour12) return `${pad(h)}:${pad(m)}:${pad(s)}`;
+  const period = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${pad(m)}:${pad(s)} ${period}`;
+}

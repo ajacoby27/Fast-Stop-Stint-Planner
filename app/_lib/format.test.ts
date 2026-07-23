@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fuelUnitLabel, formatFuel, formatBigDuration, formatMinSec, formatSeconds, formatHMS } from "./format";
+import { fuelUnitLabel, formatFuel, formatBigDuration, formatMinSec, formatSeconds, formatHMS, formatClock } from "./format";
 
 describe("fuelUnitLabel", () => {
   it("labels liters and gallons", () => {
@@ -59,5 +59,22 @@ describe("formatHMS", () => {
   });
   it("renders a dash for non-finite", () => {
     expect(formatHMS(NaN)).toBe("—");
+  });
+});
+
+describe("formatClock", () => {
+  it("formats 24-hour clock", () => {
+    expect(formatClock(14 * 3600 + 5 * 60, false)).toBe("14:05:00");
+    expect(formatClock(0, false)).toBe("00:00:00");
+  });
+  it("formats 12-hour clock with AM/PM", () => {
+    expect(formatClock(14 * 3600 + 5 * 60, true)).toBe("2:05:00 PM");
+    expect(formatClock(0, true)).toBe("12:00:00 AM");
+    expect(formatClock(12 * 3600, true)).toBe("12:00:00 PM");
+    expect(formatClock(9 * 3600 + 30 * 60, true)).toBe("9:30:00 AM");
+  });
+  it("wraps past midnight and dashes non-finite", () => {
+    expect(formatClock(25 * 3600, false)).toBe("01:00:00");
+    expect(formatClock(NaN, true)).toBe("—");
   });
 });

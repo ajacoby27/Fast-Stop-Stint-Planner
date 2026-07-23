@@ -5,7 +5,7 @@ import type { Driver } from "@/app/_lib/drivers";
 import { readableTextColor } from "@/app/_lib/drivers";
 import type { TyreCorners } from "@/app/_lib/tyres";
 import { NO_TYRES } from "@/app/_lib/tyres";
-import { formatHMS } from "@/app/_lib/format";
+import { formatHMS, formatClock } from "@/app/_lib/format";
 import { useT } from "@/app/_components/LanguageProvider";
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
   drivers: Driver[];
   driverByRun: Record<number, string>;
   tyresByRun: Record<number, TyreCorners>;
+  hour12: boolean;
   onAssign: (run: number, driverId: string) => void;
   onToggleTyre: (run: number, corner: keyof TyreCorners) => void;
 }
@@ -24,6 +25,7 @@ export default function ScheduleTable({
   drivers,
   driverByRun,
   tyresByRun,
+  hour12,
   onAssign,
   onToggleTyre,
 }: Props) {
@@ -59,8 +61,8 @@ export default function ScheduleTable({
               <tr key={r.run} className="border-b border-neutral-900">
                 <td className="py-1 pr-3">{r.run}</td>
                 <td className="py-1 pr-3">{formatHMS(r.pitTimeS)}</td>
-                <td className="py-1 pr-3">{formatHMS(r.startS % 86400)}</td>
-                <td className="py-1 pr-3">{formatHMS(r.endS % 86400)}</td>
+                <td className="py-1 pr-3">{formatClock(r.startS, hour12)}</td>
+                <td className="py-1 pr-3">{formatClock(r.endS, hour12)}</td>
                 <td className="py-1 pr-3 text-emerald-400">{formatHMS(r.timeRemainingS)}</td>
                 <td className="py-1 pr-3">
                   <select

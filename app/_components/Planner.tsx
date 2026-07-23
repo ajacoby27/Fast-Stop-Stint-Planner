@@ -54,6 +54,7 @@ export default function Planner({
       return "UTC";
     }
   });
+  const [hour12, setHour12] = useState(false);
 
   const input = useMemo(() => buildPlanInput(form, units), [form, units]);
 
@@ -170,6 +171,16 @@ export default function Planner({
               ))}
             </select>
           </div>
+          <div>
+            <label className="block text-xs uppercase tracking-wide text-neutral-400 mb-1">{t("clock")}</label>
+            <div className="inline-flex overflow-hidden rounded border border-neutral-700">
+              {([["24h", false], ["12h", true]] as const).map(([label, v]) => (
+                <button key={label} type="button" onClick={() => setHour12(v)} className={segButtonClass(hour12 === v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="min-w-[260px] flex-1">
             <DriversRoster drivers={drivers} onChange={setDrivers} />
           </div>
@@ -179,6 +190,7 @@ export default function Planner({
           drivers={drivers}
           driverByRun={driverByRun}
           tyresByRun={tyresByRun}
+          hour12={hour12}
           onAssign={onAssign}
           onToggleTyre={onToggleTyre}
         />
