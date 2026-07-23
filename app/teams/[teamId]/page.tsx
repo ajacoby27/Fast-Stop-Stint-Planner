@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTeam, getMyRole, getRaces } from "@/app/_lib/db";
-import { createRaceAction } from "@/app/teams/actions";
+import { createRaceAction, renameTeamAction, deleteTeamAction } from "@/app/teams/actions";
 import { getLang } from "@/app/_lib/lang-server";
 import { tr } from "@/app/_lib/i18n";
+import ConfirmButton from "@/app/_components/ConfirmButton";
 
 export default async function TeamPage({
   params,
@@ -97,6 +98,35 @@ export default async function TeamPage({
               />
             </div>
             <button className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500">{t("addRace")}</button>
+          </form>
+        </section>
+      )}
+
+      {isManager && (
+        <section className="mt-8 rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">{t("teamSettings")}</h2>
+          <form action={renameTeamAction} className="mb-4 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="teamId" value={teamId} />
+            <div className="min-w-[200px] flex-1">
+              <label htmlFor="rename-team" className="mb-1 block text-xs text-neutral-500">{t("teamNamePh")}</label>
+              <input
+                id="rename-team"
+                name="name"
+                required
+                defaultValue={team.name}
+                className="w-full rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+            <button className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500">{t("rename")}</button>
+          </form>
+          <form action={deleteTeamAction}>
+            <input type="hidden" name="teamId" value={teamId} />
+            <ConfirmButton
+              message={t("deleteTeamConfirm")}
+              className="rounded-lg border border-red-800 px-4 py-2 text-sm font-semibold text-red-400 hover:bg-red-950/40"
+            >
+              {t("deleteTeam")}
+            </ConfirmButton>
           </form>
         </section>
       )}

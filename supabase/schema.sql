@@ -129,6 +129,14 @@ drop policy if exists teams_select on public.teams;
 create policy teams_select on public.teams
   for select using (public.is_team_member(id));
 
+drop policy if exists teams_update on public.teams;
+create policy teams_update on public.teams
+  for update using (public.is_team_manager(id));
+
+drop policy if exists teams_delete on public.teams;
+create policy teams_delete on public.teams
+  for delete using (public.is_team_manager(id));
+
 drop policy if exists members_select on public.team_members;
 create policy members_select on public.team_members
   for select using (public.is_team_member(team_id));

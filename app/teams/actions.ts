@@ -22,6 +22,25 @@ export async function joinTeamAction(formData: FormData) {
   redirect(`/teams/${data}`);
 }
 
+export async function renameTeamAction(formData: FormData) {
+  const teamId = String(formData.get("teamId") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) redirect(`/teams/${teamId}?error=` + encodeURIComponent("Enter a team name."));
+  const supabase = await createClient();
+  const { error } = await supabase.from("teams").update({ name }).eq("id", teamId);
+  if (error) redirect(`/teams/${teamId}?error=` + encodeURIComponent(error.message));
+  revalidatePath(`/teams/${teamId}`);
+  redirect(`/teams/${teamId}`);
+}
+
+export async function deleteTeamAction(formData: FormData) {
+  const teamId = String(formData.get("teamId") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.from("teams").delete().eq("id", teamId);
+  if (error) redirect(`/teams/${teamId}?error=` + encodeURIComponent(error.message));
+  redirect("/dashboard");
+}
+
 export async function createRaceAction(formData: FormData) {
   const teamId = String(formData.get("teamId") ?? "");
   const name = String(formData.get("name") ?? "").trim();
