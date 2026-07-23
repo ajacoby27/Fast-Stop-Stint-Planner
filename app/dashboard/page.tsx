@@ -20,11 +20,13 @@ export default async function DashboardPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const teams = await getMyTeams();
+  const displayName =
+    (user.user_metadata?.full_name as string | undefined)?.trim() || user.email;
 
   return (
     <main className="mx-auto max-w-3xl p-6 sm:p-8">
       <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-emerald-400">Dashboard</h1>
+        <h1 className="text-2xl font-bold text-emerald-400">Welcome, {displayName}</h1>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-neutral-400">{user.email}</span>
           <form action={logout}>

@@ -13,6 +13,7 @@ export default async function SignupPage({
         <h1 className="mb-6 text-2xl font-bold text-emerald-400">Create your account</h1>
         {error && <p className="mb-4 rounded bg-red-950/50 px-3 py-2 text-sm text-red-300">{error}</p>}
         <form action={signup} className="space-y-3">
+          <input name="name" type="text" required placeholder="Your name" className="w-full rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500" />
           <input name="email" type="email" required placeholder="Email" className="w-full rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500" />
           <input name="password" type="password" required minLength={6} placeholder="Password (min 6 chars)" className="w-full rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-neutral-100 focus:outline-none focus:border-emerald-500" />
           <button type="submit" className="w-full rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500">Sign up</button>
