@@ -34,6 +34,15 @@ export async function signup(formData: FormData) {
   redirect("/dashboard");
 }
 
+export async function updateName(formData: FormData) {
+  const name = String(formData.get("name") ?? "").trim();
+  const supabase = await createClient();
+  if (name) {
+    await supabase.auth.updateUser({ data: { full_name: name } });
+  }
+  redirect("/dashboard");
+}
+
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();

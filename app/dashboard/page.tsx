@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { logout } from "@/app/auth/actions";
+import { logout, updateName } from "@/app/auth/actions";
 import { getMyTeams } from "@/app/_lib/db";
 import { createTeamAction, joinTeamAction } from "@/app/teams/actions";
 
@@ -20,8 +20,8 @@ export default async function DashboardPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const teams = await getMyTeams();
-  const displayName =
-    (user.user_metadata?.full_name as string | undefined)?.trim() || user.email;
+  const fullName = (user.user_metadata?.full_name as string | undefined)?.trim();
+  const displayName = fullName || user.email;
 
   return (
     <main className="mx-auto max-w-3xl p-6 sm:p-8">
@@ -36,6 +36,16 @@ export default async function DashboardPage({
       </header>
 
       {error && <p className="mb-4 rounded bg-red-950/50 px-3 py-2 text-sm text-red-300">{error}</p>}
+
+      {!fullName && (
+        <form action={updateName} className="mb-6 flex flex-wrap items-end gap-2 rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
+          <div className="min-w-[200px] flex-1">
+            <label htmlFor="set-name" className="mb-1 block text-xs text-neutral-500">What should we call you?</label>
+            <input id="set-name" name="name" required placeholder="Your name" className={inputClass} />
+          </div>
+          <button className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500">Save name</button>
+        </form>
+      )}
 
       <section className="mb-8">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Your teams</h2>
