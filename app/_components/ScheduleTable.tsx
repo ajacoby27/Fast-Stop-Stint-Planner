@@ -6,6 +6,7 @@ import { readableTextColor } from "@/app/_lib/drivers";
 import type { TyreCorners } from "@/app/_lib/tyres";
 import { NO_TYRES } from "@/app/_lib/tyres";
 import { formatHMS } from "@/app/_lib/format";
+import { useT } from "@/app/_components/LanguageProvider";
 
 interface Props {
   runs: RunPlan[];
@@ -26,8 +27,9 @@ export default function ScheduleTable({
   onAssign,
   onToggleTyre,
 }: Props) {
+  const t = useT();
   if (runs.length === 0) {
-    return <div className="text-sm text-neutral-500">No schedule yet — enter a valid plan.</div>;
+    return <div className="text-sm text-neutral-500">{t("noSchedule")}</div>;
   }
   const findDriver = (id: string | undefined) => drivers.find((d) => d.id === id);
 
@@ -36,16 +38,16 @@ export default function ScheduleTable({
       <table className="w-full text-sm">
         <thead className="text-left text-neutral-400">
           <tr className="border-b border-neutral-800">
-            <th className="py-1 pr-3">Run #</th>
-            <th className="py-1 pr-3">Pit Time</th>
-            <th className="py-1 pr-3">Start</th>
-            <th className="py-1 pr-3">End</th>
-            <th className="py-1 pr-3">Time Remaining</th>
-            <th className="py-1 pr-3">Driver</th>
-            <th className="py-1 pr-3">Tyres</th>
-            <th className="py-1 pr-3">SOR</th>
-            <th className="py-1 pr-3">EOR</th>
-            <th className="py-1"># Laps</th>
+            <th className="py-1 pr-3">{t("runNum")}</th>
+            <th className="py-1 pr-3">{t("pitTimeCol")}</th>
+            <th className="py-1 pr-3">{t("startCol")}</th>
+            <th className="py-1 pr-3">{t("endCol")}</th>
+            <th className="py-1 pr-3">{t("timeRemaining")}</th>
+            <th className="py-1 pr-3">{t("driverCol")}</th>
+            <th className="py-1 pr-3">{t("tyresCol")}</th>
+            <th className="py-1 pr-3">{t("sorCol")}</th>
+            <th className="py-1 pr-3">{t("eorCol")}</th>
+            <th className="py-1">{t("numLapsCol")}</th>
           </tr>
         </thead>
         <tbody>

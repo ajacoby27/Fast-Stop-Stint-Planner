@@ -1,7 +1,10 @@
+"use client";
+
 import type { TeamPlan } from "@/app/_lib/plan";
 import type { Units } from "@/app/_lib/form";
 import { formatFuel, formatMinSec, fuelUnitLabel } from "@/app/_lib/format";
 import StintTimeline from "./StintTimeline";
+import { useT } from "@/app/_components/LanguageProvider";
 
 interface Props {
   plan: TeamPlan;
@@ -18,15 +21,16 @@ function Chip({ label, value }: { label: string; value: string }) {
 }
 
 export default function ResultsPanel({ plan, units }: Props) {
+  const t = useT();
   if (!plan.feasible) {
     return (
       <div className="rounded border border-amber-700 bg-amber-950/40 p-4 text-amber-200">
-        <div className="font-semibold">Can't plan this yet</div>
+        <div className="font-semibold">{t("cantPlan")}</div>
         <ul className="mt-2 list-disc pl-5 text-sm">
           {plan.warnings.length > 0 ? (
             plan.warnings.map((w, i) => <li key={i}>{w}</li>)
           ) : (
-            <li>Fill in the race and car details.</li>
+            <li>{t("fillDetails")}</li>
           )}
         </ul>
       </div>
@@ -37,9 +41,9 @@ export default function ResultsPanel({ plan, units }: Props) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3">
-        <Chip label="Total laps" value={String(plan.totalLaps)} />
-        <Chip label="Pit stops" value={String(plan.pitStops)} />
-        <Chip label={`Total fuel (${fuel})`} value={formatFuel(plan.totalFuelL, units)} />
+        <Chip label={t("totalLaps")} value={String(plan.totalLaps)} />
+        <Chip label={t("pitStops")} value={String(plan.pitStops)} />
+        <Chip label={`${t("totalFuel")} (${fuel})`} value={formatFuel(plan.totalFuelL, units)} />
       </div>
 
       <StintTimeline runs={plan.runs} totalLaps={plan.totalLaps} />
@@ -49,9 +53,9 @@ export default function ResultsPanel({ plan, units }: Props) {
           <thead className="text-left text-neutral-400">
             <tr className="border-b border-neutral-800">
               <th className="py-1 pr-2">#</th>
-              <th className="py-1 pr-2">Laps</th>
-              <th className="py-1 pr-2">Time</th>
-              <th className="py-1">Fuel add ({fuel})</th>
+              <th className="py-1 pr-2">{t("colLaps")}</th>
+              <th className="py-1 pr-2">{t("colTime")}</th>
+              <th className="py-1">{t("colFuelAdd")} ({fuel})</th>
             </tr>
           </thead>
           <tbody>

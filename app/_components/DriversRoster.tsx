@@ -2,6 +2,7 @@
 
 import type { Driver } from "@/app/_lib/drivers";
 import { newDriver } from "@/app/_lib/drivers";
+import { useT } from "@/app/_components/LanguageProvider";
 
 interface Props {
   drivers: Driver[];
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function DriversRoster({ drivers, onChange }: Props) {
+  const t = useT();
   const update = (id: string, patch: Partial<Driver>) =>
     onChange(drivers.map((d) => (d.id === id ? { ...d, ...patch } : d)));
   const add = () => onChange([...drivers, newDriver(drivers.length)]);
@@ -16,7 +18,7 @@ export default function DriversRoster({ drivers, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="text-xs uppercase tracking-wide text-neutral-400">Drivers</div>
+      <div className="text-xs uppercase tracking-wide text-neutral-400">{t("drivers")}</div>
       {drivers.map((d) => (
         <div key={d.id} className="flex items-center gap-2">
           <input
@@ -28,13 +30,13 @@ export default function DriversRoster({ drivers, onChange }: Props) {
           />
           <input
             className="flex-1 rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500"
-            placeholder="Name / initials"
+            placeholder={t("namePh")}
             value={d.name}
             onChange={(e) => update(d.id, { name: e.target.value })}
           />
           <input
             className="w-20 rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500"
-            placeholder="F/lap"
+            placeholder={t("fuelLapPh")}
             inputMode="decimal"
             aria-label="Driver fuel per lap target"
             value={d.fuelTarget}
@@ -55,7 +57,7 @@ export default function DriversRoster({ drivers, onChange }: Props) {
         onClick={add}
         className="rounded bg-neutral-800 px-3 py-1 text-sm text-emerald-400 hover:bg-neutral-700"
       >
-        + Add driver
+        {t("addDriver")}
       </button>
     </div>
   );

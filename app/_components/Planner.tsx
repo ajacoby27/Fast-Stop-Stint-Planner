@@ -14,6 +14,7 @@ import DriversRoster from "@/app/_components/DriversRoster";
 import ScheduleTable from "@/app/_components/ScheduleTable";
 import PlansPanel from "@/app/_components/PlansPanel";
 import type { PlannerState } from "@/app/_lib/plannerState";
+import { useT } from "@/app/_components/LanguageProvider";
 
 function timeToSecondsOfDay(hhmm: string): number {
   const [h, m] = hhmm.split(":");
@@ -39,6 +40,7 @@ export default function Planner({
   raceId?: string;
   initialStartTime?: string;
 }) {
+  const t = useT();
   const [form, setForm] = useState<FormState>(defaultFormState);
   const [units, setUnits] = useState<Units>("liters");
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -123,7 +125,7 @@ export default function Planner({
           <Link href="/" className="text-xs text-neutral-500 hover:text-emerald-400">
             ← Fast Stop Stint Planner
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-emerald-400">STINT PLANNER</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-emerald-400">{t("stintPlanner")}</h1>
         </div>
         <div className="inline-flex overflow-hidden rounded border border-neutral-700">
           {(["liters", "gallons"] as const).map((u) => (
@@ -138,27 +140,27 @@ export default function Planner({
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-neutral-400">Inputs</h2>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-neutral-400">{t("inputs")}</h2>
           <PlannerForm form={form} units={units} onChange={onChange} />
         </section>
         <section className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-neutral-400">Results</h2>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-neutral-400">{t("resultsHdr")}</h2>
           <ResultsPanel plan={plan} units={units} />
         </section>
       </div>
 
       <section className="mt-6 rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
-        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-neutral-400">Schedule</h2>
+        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-neutral-400">{t("scheduleHdr")}</h2>
         <div className="mb-4 flex flex-wrap items-end gap-4">
           <div>
             <label htmlFor="startTime" className="block text-xs uppercase tracking-wide text-neutral-400 mb-1">
-              Race start
+              {t("raceStart")}
             </label>
             <input id="startTime" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={fieldClass} />
           </div>
           <div>
             <label htmlFor="timezone" className="block text-xs uppercase tracking-wide text-neutral-400 mb-1">
-              Timezone
+              {t("timezone")}
             </label>
             <select id="timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} className={fieldClass}>
               {zones.map((z) => (
@@ -182,9 +184,9 @@ export default function Planner({
         />
         {plan.runs.length > 0 && (
           <div className="mt-3 text-sm text-neutral-400">
-            Total pit time <span className="text-neutral-200">{formatHMS(plan.totalPitTimeS)}</span>
-            {" · "}Est. duration <span className="text-neutral-200">{formatBigDuration(plan.estDurationS)}</span>
-            {" · "}Times in <span className="text-neutral-200">{timezone}</span>
+            {t("totalPitTime")} <span className="text-neutral-200">{formatHMS(plan.totalPitTimeS)}</span>
+            {" · "}{t("estDuration")} <span className="text-neutral-200">{formatBigDuration(plan.estDurationS)}</span>
+            {" · "}{t("timesIn")} <span className="text-neutral-200">{timezone}</span>
           </div>
         )}
       </section>

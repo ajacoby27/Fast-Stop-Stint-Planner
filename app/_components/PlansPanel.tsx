@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { PlannerState } from "@/app/_lib/plannerState";
+import { useT } from "@/app/_components/LanguageProvider";
 
 interface SavedPlan {
   id: string;
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export default function PlansPanel({ raceId, state, onLoad }: Props) {
+  const t = useT();
   const [plans, setPlans] = useState<SavedPlan[]>([]);
   const [name, setName] = useState("");
   const [status, setStatus] = useState<string | null>(null);
@@ -39,7 +41,7 @@ export default function PlansPanel({ raceId, state, onLoad }: Props) {
   async function save() {
     const n = name.trim();
     if (!n) {
-      setStatus("Enter a plan name.");
+      setStatus(t("enterPlanName"));
       return;
     }
     const existing = plans.find((p) => p.name === n);
@@ -61,12 +63,12 @@ export default function PlansPanel({ raceId, state, onLoad }: Props) {
 
   return (
     <section className="mb-6 rounded-lg border border-neutral-800 bg-neutral-900/40 p-4">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Saved plans</h2>
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">{t("savedPlans")}</h2>
       <div className="flex flex-wrap items-center gap-2">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Plan name (e.g. wet, safe)"
+          placeholder={t("planNamePh")}
           className="rounded bg-neutral-800 border border-neutral-700 px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500"
         />
         <button
@@ -74,7 +76,7 @@ export default function PlansPanel({ raceId, state, onLoad }: Props) {
           onClick={save}
           className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
         >
-          Save
+          {t("save")}
         </button>
         {status && <span className="text-xs text-neutral-400">{status}</span>}
       </div>
@@ -93,7 +95,7 @@ export default function PlansPanel({ raceId, state, onLoad }: Props) {
                   }}
                   className="text-emerald-400 hover:underline"
                 >
-                  Load
+                  {t("load")}
                 </button>
                 <button
                   type="button"

@@ -2,6 +2,7 @@
 
 import type { FormState, Units } from "@/app/_lib/form";
 import { fuelUnitLabel, segButtonClass } from "@/app/_lib/format";
+import { useT } from "@/app/_components/LanguageProvider";
 
 interface Props {
   form: FormState;
@@ -15,6 +16,7 @@ const fieldClass =
 const labelClass = "block text-xs uppercase tracking-wide text-neutral-400 mb-1";
 
 export default function PlannerForm({ form, units, onChange }: Props) {
+  const t = useT();
   const fuel = fuelUnitLabel(units);
   return (
     <div className="space-y-4">
@@ -27,7 +29,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
             onClick={() => onChange({ raceFormat: fmt })}
             className={segButtonClass(form.raceFormat === fmt)}
           >
-            {fmt === "timed" ? "Timed" : "Fixed lap"}
+            {fmt === "timed" ? t("timed") : t("fixedLap")}
           </button>
         ))}
       </div>
@@ -35,7 +37,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
       {form.raceFormat === "timed" ? (
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="durationHours" className={labelClass}>Duration (h)</label>
+            <label htmlFor="durationHours" className={labelClass}>{t("durationH")}</label>
             <input
               id="durationHours"
               className={fieldClass}
@@ -45,7 +47,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
             />
           </div>
           <div>
-            <label htmlFor="durationMinutes" className={labelClass}>Duration (m)</label>
+            <label htmlFor="durationMinutes" className={labelClass}>{t("durationM")}</label>
             <input
               id="durationMinutes"
               className={fieldClass}
@@ -57,7 +59,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
         </div>
       ) : (
         <div>
-          <label htmlFor="laps" className={labelClass}>Race laps</label>
+          <label htmlFor="laps" className={labelClass}>{t("raceLapsLabel")}</label>
           <input
             id="laps"
             className={fieldClass}
@@ -69,7 +71,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
       )}
 
       <div>
-        <label htmlFor="lapTime" className={labelClass}>Average lap time (m:ss.mmm)</label>
+        <label htmlFor="lapTime" className={labelClass}>{t("avgLapTime")}</label>
         <input
           id="lapTime"
           className={fieldClass}
@@ -80,7 +82,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="fuelPerLap" className={labelClass}>Fuel / lap ({fuel})</label>
+          <label htmlFor="fuelPerLap" className={labelClass}>{t("fuelPerLap")} ({fuel})</label>
           <input
             id="fuelPerLap"
             className={fieldClass}
@@ -90,7 +92,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label htmlFor="tankCapacity" className={labelClass}>Tank ({fuel})</label>
+          <label htmlFor="tankCapacity" className={labelClass}>{t("tank")} ({fuel})</label>
           <input
             id="tankCapacity"
             className={fieldClass}
@@ -100,7 +102,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label htmlFor="pitLaneTransit" className={labelClass}>Pit-lane time (s)</label>
+          <label htmlFor="pitLaneTransit" className={labelClass}>{t("pitLaneTime")}</label>
           <input
             id="pitLaneTransit"
             className={fieldClass}
@@ -110,7 +112,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label htmlFor="fullRefuelTime" className={labelClass}>Full refuel time (s)</label>
+          <label htmlFor="fullRefuelTime" className={labelClass}>{t("fullRefuelTime")}</label>
           <input
             id="fullRefuelTime"
             className={fieldClass}
@@ -120,7 +122,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label htmlFor="fuelMargin" className={labelClass}>Fuel margin (laps)</label>
+          <label htmlFor="fuelMargin" className={labelClass}>{t("fuelMargin")}</label>
           <input
             id="fuelMargin"
             className={fieldClass}
@@ -130,7 +132,7 @@ export default function PlannerForm({ form, units, onChange }: Props) {
           />
         </div>
         <div>
-          <label htmlFor="tyreSetChange" className={labelClass}>Tyre set change (s)</label>
+          <label htmlFor="tyreSetChange" className={labelClass}>{t("tyreSetChange")}</label>
           <input
             id="tyreSetChange"
             className={fieldClass}
