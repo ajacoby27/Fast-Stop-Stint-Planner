@@ -138,3 +138,51 @@ create policy races_insert on public.races
 drop policy if exists races_delete on public.races;
 create policy races_delete on public.races
   for delete using (public.is_team_manager(team_id));
+
+-- ---------------------------------------------------------------------------
+-- Saved plans (multiple named plans per race; any team member can CRUD)
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.plans (
+  id uuid primary key default gen_random_uuid(),
+  race_id uuid not null references public.races (id) on delete cascade,
+  name text not null,
+  data jsonb not null,
+  created_by uuid not null default auth.uid() references auth.users (id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.is_race_member(rid uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.races r
+    join public.team_members m on m.team_id = r.team_id
+    where r.id = rid and m.user_id = auth.uid()
+  );
+$$;
+
+alter table public.plans enable row level security;
+
+drop policy if exists plans_select on public.plans;
+create policy plans_select on public.plans
+  for select using (public.is_race_member(race_id));
+
+drop policy if exists plans_insert on public.plans;
+create policy plans_insert on public.plans
+  for insert with check (public.is_race_member(race_id));
+
+drop policy if exists plans_update on public.plans;
+create policy plans_update on public.plans
+  for update using (public.is_race_member(race_id));
+
+drop policy if exists plans_delete on public.plans;
+create policy plans_delete on public.plans
+  for delete using (public.is_race_member(race_id));
+
+notify pgrst, 'reload schema';
