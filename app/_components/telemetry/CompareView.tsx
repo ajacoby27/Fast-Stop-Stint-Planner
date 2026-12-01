@@ -75,16 +75,19 @@ export default function CompareView({ rows }: { rows: LapRow[] }) {
     return files.slice(1).map((f, i) => ({ color: colorAt(i + 1), x: f.axis.dist, y: deltaSeries(ref, f.axis) }));
   }, [files]);
 
+  const mapLaps = useMemo(() => {
+    if (!files) return [];
+    return files
+      .map((f, i) => {
+        const lat = channel(f, "lat");
+        const lon = channel(f, "lon");
+        return lat && lon ? { color: colorAt(i), lat, lon, dist: f.axis.dist } : null;
+      })
+      .filter((m): m is NonNullable<typeof m> => m !== null);
+  }, [files]);
+
   if (error) return <p className="rounded bg-red-950/50 px-3 py-2 text-sm text-red-300">{t("lapLoadFailed")} {error}</p>;
   if (!files) return <p className="text-neutral-500">{t("loadingLaps")}</p>;
-
-  const mapLaps = files
-    .map((f, i) => {
-      const lat = channel(f, "lat");
-      const lon = channel(f, "lon");
-      return lat && lon ? { color: colorAt(i), lat, lon, dist: f.axis.dist } : null;
-    })
-    .filter((m): m is NonNullable<typeof m> => m !== null);
 
   const common = { xRange, cursorX: cursor, onCursor: setCursor, onZoom: setZoom };
 

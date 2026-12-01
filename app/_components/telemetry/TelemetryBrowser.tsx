@@ -45,10 +45,14 @@ export default function TelemetryBrowser({
   const [selected, setSelected] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
 
+  const activeKey = combos.some((c) => c.key === comboKey) ? comboKey : (combos[0]?.key ?? "");
+
   const { entries, fastestSectors } = useMemo(
-    () => leaderboard(rows, comboKey, filter, myUserId),
-    [rows, comboKey, filter, myUserId],
+    () => leaderboard(rows, activeKey, filter, myUserId),
+    [rows, activeKey, filter, myUserId],
   );
+  const visibleIds = useMemo(() => new Set(entries.flatMap((e) => e.laps.map((l) => l.id))), [entries]);
+  const visibleSelected = selected.filter((id) => visibleIds.has(id));
   const mvf = meVsFastest(entries);
 
   if (combos.length === 0) return <p className="text-neutral-500">{t("noLapsYet")}</p>;
@@ -62,8 +66,8 @@ export default function TelemetryBrowser({
       <input
         type="checkbox"
         className="accent-emerald-500"
-        checked={selected.includes(id)}
-        disabled={!selected.includes(id) && selected.length >= MAX_COMPARE}
+        checked={visibleSelected.includes(id)}
+        disabled={!visibleSelected.includes(id) && visibleSelected.length >= MAX_COMPARE}
         onChange={() => toggle(id)}
       />
     );
@@ -76,7 +80,7 @@ export default function TelemetryBrowser({
           <label htmlFor="combo" className="mb-1 block text-xs text-neutral-500">{t("carTrack")}</label>
           <select
             id="combo"
-            value={comboKey}
+            value={activeKey}
             onChange={(e) => {
               setComboKey(e.target.value);
               setSelected([]);
@@ -93,7 +97,10 @@ export default function TelemetryBrowser({
         </div>
         <div className="flex gap-1">
           {FILTERS.map((f) => (
-            <button key={f} type="button" className={segButtonClass(filter === f)} onClick={() => setFilter(f)}>
+            <button key={f} type="button" className={segButtonClass(filter === f)} onClick={() => {
+                setFilter(f);
+                setSelected([]);
+              }}>
               {t(SESSION_KEY[f] ?? "sessOther")}
             </button>
           ))}
@@ -104,9 +111,9 @@ export default function TelemetryBrowser({
               {t("meVsFastest")}
             </Link>
           )}
-          {selected.length > 0 && (
-            <Link href={compareHref(teamId, selected)} className="rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-400 hover:bg-emerald-950/40">
-              {t("compareSelected")} ({selected.length} {t("selectedMax")})
+          {visibleSelected.length > 0 && (
+            <Link href={compareHref(teamId, visibleSelected)} className="rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-400 hover:bg-emerald-950/40">
+              {t("compareSelected")} ({visibleSelected.length} {t("selectedMax")})
             </Link>
           )}
         </div>

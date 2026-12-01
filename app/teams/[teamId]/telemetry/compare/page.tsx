@@ -22,7 +22,7 @@ export default async function ComparePage({
   const role = await getMyRole(teamId);
   if (!role) redirect("/dashboard");
   const ids = parseLapIds(laps);
-  const found = await getLapsByIds(ids);
+  const found = await getLapsByIds(teamId, ids);
   const rows = ids.map((id) => found.find((r) => r.id === id)).filter((r): r is LapRow => r !== undefined);
   const lang = await getLang();
   const t = (k: string) => tr(lang, k);
