@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
+    "test:desktop": "node --test \"desktop/**/*.test.js\"",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
