@@ -1,0 +1,209 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { nearestIndex } from "@/app/_lib/telemetry/align";
+
+export interface Series {
+  color: string;
+  x: number[];
+  y: number[];
+}
+
+const PAD_L = 48;
+const PAD_R = 8;
+const PAD_T = 16;
+const PAD_B = 4;
+
+export default function TraceChart({
+  label,
+  series,
+  xRange,
+  cursorX,
+  onCursor,
+  onZoom,
+  height = 120,
+  yFixed,
+  zeroLine = false,
+  decimals = 0,
+}: {
+  label: string;
+  series: Series[];
+  xRange: [number, number];
+  cursorX: number | null;
+  onCursor: (x: number | null) => void;
+  onZoom: (r: [number, number] | null) => void;
+  height?: number;
+  yFixed?: [number, number];
+  zeroLine?: boolean;
+  decimals?: number;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [width, setWidth] = useState(800);
+  const [drag, setDrag] = useState<{ a: number; b: number } | null>(null);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const e = entries[0];
+      if (e) setWidth(Math.max(200, Math.floor(e.contentRect.width)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const [x0, x1] = xRange;
+  const plotW = width - PAD_L - PAD_R;
+  const plotH = height - PAD_T - PAD_B;
+  const toPx = (x: number) => PAD_L + ((x - x0) / (x1 - x0 || 1)) * plotW;
+  const toX = (px: number) => x0 + ((px - PAD_L) / plotW) * (x1 - x0);
+
+  const [yMin, yMax] = useMemo((): [number, number] => {
+    if (yFixed) return yFixed;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const s of series)
+      for (let i = 0; i < s.x.length; i++) {
+        const xi = s.x[i] ?? NaN;
+        if (xi < x0 || xi > x1) continue;
+        const v = s.y[i] ?? NaN;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+    if (!Number.isFinite(lo)) return [0, 1];
+    if (zeroLine) {
+      lo = Math.min(lo, 0);
+      hi = Math.max(hi, 0);
+    }
+    if (hi - lo < 1e-9) return [lo - 1, hi + 1];
+    const pad = (hi - lo) * 0.05;
+    return [lo - pad, hi + pad];
+  }, [series, x0, x1, yFixed, zeroLine]);
+  const toPy = (y: number) => PAD_T + (1 - (y - yMin) / (yMax - yMin)) * plotH;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.font = "11px ui-sans-serif, system-ui";
+    ctx.fillStyle = "#a3a3a3";
+    ctx.fillText(label, PAD_L, 11);
+    ctx.fillStyle = "#737373";
+    ctx.fillText(yMax.toFixed(decimals), 4, PAD_T + 8);
+    ctx.fillText(yMin.toFixed(decimals), 4, PAD_T + plotH);
+
+    ctx.strokeStyle = "#262626";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(PAD_L, PAD_T, plotW, plotH);
+    if (zeroLine && yMin < 0 && yMax > 0) {
+      ctx.strokeStyle = "#525252";
+      ctx.beginPath();
+      ctx.moveTo(PAD_L, toPy(0));
+      ctx.lineTo(PAD_L + plotW, toPy(0));
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PAD_L, PAD_T, plotW, plotH);
+    ctx.clip();
+    for (const s of series) {
+      let visible = 0;
+      for (let i = 0; i < s.x.length; i++) {
+        const xi = s.x[i] ?? NaN;
+        if (xi >= x0 && xi <= x1) visible++;
+      }
+      const step = Math.max(1, Math.floor(visible / (plotW * 2)));
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < s.x.length; i += step) {
+        const xi = s.x[i] ?? NaN;
+        if (xi < x0 || xi > x1) {
+          started = false;
+          continue;
+        }
+        const px = toPx(xi);
+        const py = toPy(s.y[i] ?? 0);
+        if (!started) {
+          ctx.moveTo(px, py);
+          started = true;
+        } else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    if (cursorX !== null && cursorX >= x0 && cursorX <= x1) {
+      const cx = toPx(cursorX);
+      ctx.strokeStyle = "#e5e5e5";
+      ctx.beginPath();
+      ctx.moveTo(cx, PAD_T);
+      ctx.lineTo(cx, PAD_T + plotH);
+      ctx.stroke();
+      let tx = width - PAD_R;
+      ctx.textAlign = "right";
+      for (let k = series.length - 1; k >= 0; k--) {
+        const s = series[k];
+        if (!s) continue;
+        const i = nearestIndex(s.x, cursorX);
+        const yv = s.y[i];
+        if (i < 0 || yv === undefined) continue;
+        const txt = yv.toFixed(decimals);
+        ctx.fillStyle = s.color;
+        ctx.fillText(txt, tx, 11);
+        tx -= ctx.measureText(txt).width + 10;
+      }
+      ctx.textAlign = "left";
+    }
+
+    if (drag) {
+      ctx.fillStyle = "rgba(52, 211, 153, 0.15)";
+      ctx.fillRect(Math.min(drag.a, drag.b), PAD_T, Math.abs(drag.b - drag.a), plotH);
+    }
+  }, [series, x0, x1, yMin, yMax, cursorX, drag, width, height, label, zeroLine, decimals]);
+
+  function pxOf(e: React.MouseEvent) {
+    const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
+    return Math.min(PAD_L + plotW, Math.max(PAD_L, e.clientX - r.left));
+  }
+
+  return (
+    <div ref={wrapRef} className="w-full">
+      <canvas
+        ref={canvasRef}
+        style={{ width: "100%", height }}
+        className="cursor-crosshair select-none"
+        onMouseMove={(e) => {
+          const px = pxOf(e);
+          if (drag) setDrag({ a: drag.a, b: px });
+          onCursor(toX(px));
+        }}
+        onMouseLeave={() => {
+          onCursor(null);
+          setDrag(null);
+        }}
+        onMouseDown={(e) => {
+          const px = pxOf(e);
+          setDrag({ a: px, b: px });
+        }}
+        onMouseUp={() => {
+          if (drag && Math.abs(drag.b - drag.a) > 5) {
+            onZoom([toX(Math.min(drag.a, drag.b)), toX(Math.max(drag.a, drag.b))]);
+          }
+          setDrag(null);
+        }}
+        onDoubleClick={() => onZoom(null)}
+      />
+    </div>
+  );
+}
