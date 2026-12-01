@@ -68,7 +68,8 @@ Prerequisite: the site is deployed to Vercel (GitHub repo connected, the two
 | `lap_time_ms` | int | |
 | `sectors_ms` | int[] | computed from the track's sector split points |
 | `is_session_best` | boolean | fastest complete lap of that session |
-| `storage_path` | text | `{team_id}/{user_id}/{lap_id}.json.gz` |
+| `storage_path` | text | `{user_id}/{lap_id}.json.gz` |
+| `driver_name` | text | display name (profile full_name, fallback iRacing name) |
 | `driven_at` | timestamptz | from the .ibt, not upload time |
 
 - `unique (user_id, session_key, lap_number)` → re-uploads are idempotent.
@@ -78,8 +79,9 @@ Prerequisite: the site is deployed to Vercel (GitHub repo connected, the two
 
 - One object per lap: gzip-compressed JSON in the existing Primus per-lap shape:
   `{ format: 'fast-stop-lap-v1', meta, axis: {dist, time}, channels }`.
-- Path `{team_id}/{user_id}/{lap_id}.json.gz`; first path segment drives
-  storage RLS.
+- Path `{user_id}/{lap_id}.json.gz`. Write = own folder only; read = own
+  files or files referenced by a `laps` row of a team you're in. Moving a
+  lap therefore only changes `laps.team_id` — no object move.
 
 ### RLS / functions
 
@@ -87,19 +89,17 @@ Prerequisite: the site is deployed to Vercel (GitHub repo connected, the two
 - `laps` insert: `user_id = auth.uid() and is_team_member(team_id)`.
 - `laps` delete: `user_id = auth.uid() or is_team_manager(team_id)`.
 - No direct update policy; changes go through functions.
-- Storage: read if member of team in segment 1; write only to
-  `{team_id}/{auth.uid()}/…` where member; delete own (or manager).
+- Storage: see bucket section; delete own files, or files of laps in a team you manage.
 - `move_lap(lap_id, new_team_id)` SECURITY DEFINER: caller owns the lap and
-  is a member of both teams → moves the storage object, then updates
-  `team_id` + `storage_path`.
+  is a member of both teams → updates `team_id`.
 - Leaving a team leaves laps with the team (owner can still delete them).
 
 ### Retention
 
-Nightly Supabase Edge Function `prune-laps`, scheduled by pg_cron (+ pg_net):
-selects `laps` where `is_session_best = false and driven_at < now() -
-interval '30 days'`, removes their objects via the Storage API (deleting
-`storage.objects` rows in SQL does not remove the files), then deletes the rows.
+Done by the uploader (Plan 3), not a server job: on app start and once a
+day, each user's app deletes **their own** laps where `is_session_best =
+false and driven_at < now() - 30 days` (storage object first, then row).
+Trade-off accepted: laps of someone who stops using the app are not pruned.
 
 Sizing: ~100–200 KB per lap gzipped → ~5–10k laps in 1 GB free storage.
 
