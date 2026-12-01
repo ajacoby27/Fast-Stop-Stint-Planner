@@ -39,6 +39,14 @@ export default async function TeamPage({
 
       {error && <p className="mb-4 rounded bg-red-950/50 px-3 py-2 text-sm text-red-300">{error}</p>}
 
+      <Link
+        href={`/teams/${teamId}/telemetry`}
+        className="mb-8 block rounded-lg border border-neutral-800 bg-neutral-900/40 px-4 py-3 hover:border-emerald-600"
+      >
+        <span className="font-medium text-neutral-100">{t("telemetry")} →</span>
+        <span className="ml-2 text-xs text-neutral-500">{t("telemetryTagline")}</span>
+      </Link>
+
       <section className="mb-8">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">{t("races")}</h2>
         {races.length === 0 ? (
