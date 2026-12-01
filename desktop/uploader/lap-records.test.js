@@ -115,3 +115,10 @@ test('buildLapRecords returns no records when nothing is clean', () => {
   ], { sessionYaml: YAML });
   assert.deepEqual(buildLapRecords(buf, { fileName: 'x.ibt', drivenAt: new Date(0) }).records, []);
 });
+
+test('extractIds does not let an empty value capture the next YAML line', () => {
+  const yaml = YAML.replace(' TrackConfigName: Grand Prix', ' TrackConfigName:\n TrackCity: Spa');
+  const ids = extractIds(yaml);
+  assert.equal(ids.track, 'spa');
+  assert.equal(ids.trackName, 'Spa-Francorchamps');
+});

@@ -7,8 +7,9 @@ import { convertSession } from './convert.js';
 const MIN_FRACTION_OF_MEDIAN = 0.85; // faster than this = cut/reset artefact, not a real lap
 
 function field(text, key) {
-  const m = text.match(new RegExp('(?:^|\\n)\\s*' + key + ':\\s*(.*)'));
-  return m ? m[1].trim() : null;
+  const m = text.match(new RegExp('(?:^|\\n)[ \\t]*' + key + ':[ \\t]*([^\\r\\n]*)'));
+  const v = m ? m[1].trim() : '';
+  return v === '' ? null : v;
 }
 
 export function extractIds(yaml) {
