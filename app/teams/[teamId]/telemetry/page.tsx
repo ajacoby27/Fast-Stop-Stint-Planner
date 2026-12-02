@@ -4,6 +4,7 @@ import { getTeam, getMyRole, getMyTeams } from "@/app/_lib/db";
 import { getTeamLaps, getMyUserId } from "@/app/_lib/telemetry/queries";
 import { getLang } from "@/app/_lib/lang-server";
 import { tr } from "@/app/_lib/i18n";
+import UploadSettingsCard from "@/app/_components/desktop/UploadSettingsCard";
 import TelemetryBrowser from "@/app/_components/telemetry/TelemetryBrowser";
 
 export default async function TelemetryPage({
@@ -33,6 +34,7 @@ export default async function TelemetryPage({
         {team.name} · {t("telemetry")}
       </h1>
       {error && <p className="mb-4 rounded bg-red-950/50 px-3 py-2 text-sm text-red-300">{error}</p>}
+      <UploadSettingsCard teams={myTeams.map(({ id, name }) => ({ id, name }))} />
       <TelemetryBrowser
         teamId={teamId}
         rows={rows}

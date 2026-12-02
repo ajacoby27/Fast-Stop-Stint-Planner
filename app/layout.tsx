@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { getLang } from "@/app/_lib/lang-server";
 import { LanguageProvider } from "@/app/_components/LanguageProvider";
+import DesktopBridge from "@/app/_components/desktop/DesktopBridge";
 
 export const metadata: Metadata = {
   title: "Fast Stop Stint Planner",
@@ -17,7 +18,10 @@ export default async function RootLayout({
   return (
     <html lang={lang}>
       <body>
-        <LanguageProvider lang={lang}>{children}</LanguageProvider>
+        <LanguageProvider lang={lang}>
+          <DesktopBridge />
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );
