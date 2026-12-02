@@ -109,6 +109,8 @@ export function normalizePicks(a: number, b: number, lapLength: number, nearLine
   if (Math.abs(a - b) > lapLength / 2) {
     if (a <= nearLineM) a = lapLength;
     else if (b <= nearLineM) b = lapLength;
+    else if (a >= lapLength - nearLineM) a = 0;
+    else if (b >= lapLength - nearLineM) b = 0;
   }
   return [Math.min(a, b), Math.max(a, b)];
 }

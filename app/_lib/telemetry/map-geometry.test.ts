@@ -113,6 +113,10 @@ describe("normalizePicks", () => {
     expect(normalizePicks(600, 1100, 5750)).toEqual([600, 1100]);
     expect(normalizePicks(1100, 600, 5750)).toEqual([600, 1100]);
   });
+  it("snaps a near-end pick to 0 when the segment starts at the line", () => {
+    expect(normalizePicks(5745, 600, 5750)).toEqual([0, 600]);
+    expect(normalizePicks(600, 5745, 5750)).toEqual([0, 600]);
+  });
   it("leaves far-apart picks alone when neither is near the line", () => {
     expect(normalizePicks(3000, 100, 5750)).toEqual([100, 3000]);
   });
