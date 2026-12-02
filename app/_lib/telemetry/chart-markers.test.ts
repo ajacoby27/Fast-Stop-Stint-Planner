@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildMarkers, fmtShortDist, fmtShortValue } from "./chart-markers";
+import { buildMarkers, fmtShortDist, fmtShortValue, fmtSegmentTime, segmentDeltaMarkers } from "./chart-markers";
 import type { LapChannels } from "./segment-metrics";
 
 // Synthetic laps sampled every 10 m from 0 to 1000 m.
@@ -64,5 +64,36 @@ describe("short formatters", () => {
     expect(fmtShortValue(2, " km/h")).toBe("+2 km/h");
     expect(fmtShortValue(-5, "%")).toBe("−5%");
     expect(fmtShortValue(0, "%")).toBe("±0%");
+  });
+});
+
+describe("segmentDeltaMarkers", () => {
+  const dist = Array.from({ length: 11 }, (_, i) => i * 100);
+  const ref = { dist, time: dist.map((d) => d / 50) };
+  const mk = (off: number) => ({ color: "o", axis: { dist, time: dist.map((d) => d / 50 + (d > 500 ? off : 0)) } });
+  it("gain/loss across the segment", () => {
+    const r = segmentDeltaMarkers([{ start_m: 400, end_m: 600 }], ref, [mk(0.2)]);
+    expect(r).toHaveLength(1);
+    expect(r[0]!.x).toBe(600);
+    expect(r[0]!.y).toBeCloseTo(0.2, 6);
+    expect(r[0]!.color).toBe("o");
+    expect(r[0]!.dir).toBe("down");
+    expect(r[0]!.label).toBe("+0.200 s");
+  });
+  it("zero delta", () => {
+    expect(segmentDeltaMarkers([{ start_m: 0, end_m: 300 }], ref, [mk(0.2)])[0]!.label).toBe("±0.000 s");
+  });
+  it("faster lap", () => {
+    expect(segmentDeltaMarkers([{ start_m: 400, end_m: 600 }], ref, [mk(-0.124)])[0]!.label).toBe("−0.124 s");
+  });
+  it("no segments", () => expect(segmentDeltaMarkers([], ref, [mk(0.2)])).toEqual([]));
+});
+
+describe("fmtSegmentTime", () => {
+  it("formats", () => {
+    expect(fmtSegmentTime(null)).toBe("");
+    expect(fmtSegmentTime(0.0004)).toBe("±0.000 s");
+    expect(fmtSegmentTime(0.21)).toBe("+0.210 s");
+    expect(fmtSegmentTime(-0.124)).toBe("−0.124 s");
   });
 });

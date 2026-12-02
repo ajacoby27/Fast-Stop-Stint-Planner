@@ -8,7 +8,7 @@ import { gunzipJson } from "@/app/_lib/telemetry/gunzip";
 import { deltaSeries } from "@/app/_lib/telemetry/align";
 import { fmtLapMs } from "@/app/_lib/telemetry/leaderboard";
 import { fmtM, type LapChannels } from "@/app/_lib/telemetry/segment-metrics";
-import { buildMarkers, type MarkerChannel } from "@/app/_lib/telemetry/chart-markers";
+import { buildMarkers, segmentDeltaMarkers, type MarkerChannel } from "@/app/_lib/telemetry/chart-markers";
 import { sortSegments, validateSegment, SEGMENT_NAME_MAX, type Segment } from "@/app/_lib/telemetry/segments";
 import { createSegment, deleteSegment, renameSegment } from "@/app/_lib/telemetry/segments-client";
 import TraceChart, { type Series } from "./TraceChart";
@@ -122,6 +122,18 @@ export default function CompareView({
       showMarkers && files
         ? buildMarkers(segments, files.map((f, i) => ({ color: colors[i] ?? colorAt(i), lap: lapChannels(f) })))
         : null,
+    [showMarkers, files, colors, segments],
+  );
+
+  const deltaMarkers = useMemo(
+    () =>
+      showMarkers && files && files.length >= 2 && files[0]
+        ? segmentDeltaMarkers(
+            segments,
+            files[0].axis,
+            files.slice(1).map((f, i) => ({ color: colors[i + 1] ?? colorAt(i + 1), axis: f.axis })),
+          )
+        : undefined,
     [showMarkers, files, colors, segments],
   );
 
@@ -306,6 +318,7 @@ export default function CompareView({
             series={delta}
             zeroLine
             decimals={3}
+            markers={deltaMarkers}
           />
         )}
         {traces.map((c) => (

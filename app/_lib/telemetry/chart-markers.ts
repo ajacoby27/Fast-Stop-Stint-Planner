@@ -1,5 +1,5 @@
 // On-chart markers for the metrics found inside each track segment.
-import { nearestIndex } from "./align";
+import { nearestIndex, interpAtDist } from "./align";
 import { segmentMetrics, compareMetrics, type LapChannels, type SegmentRange } from "./segment-metrics";
 
 export type MarkerChannel = "speed" | "throttle" | "brake" | "gear" | "steering";
@@ -52,6 +52,32 @@ export function buildMarkers(segments: SegmentRange[], laps: MarkerLap[]): Recor
         add("gear", s.at, "down", join(`${s.from}→${s.to}`, dk != null ? fmtShortDist(dk) : ""));
       });
     });
+  }
+  return out;
+}
+
+export function fmtSegmentTime(s: number | null): string {
+  if (s === null) return "";
+  const r = Math.round(s * 1000) / 1000;
+  if (Math.abs(s) < 0.0005 || r === 0) return "±0.000 s";
+  return `${r > 0 ? "+" : MINUS}${Math.abs(r).toFixed(3)} s`;
+}
+
+/** One marker per segment and non-reference lap at the segment end: time gained/lost inside the segment. */
+export function segmentDeltaMarkers(
+  segments: SegmentRange[],
+  ref: { dist: number[]; time: number[] },
+  laps: { color: string; axis: { dist: number[]; time: number[] } }[],
+): ChartMarker[] {
+  const out: ChartMarker[] = [];
+  for (const seg of segments) {
+    for (const l of laps) {
+      const dStart = interpAtDist(l.axis.dist, l.axis.time, seg.start_m) - interpAtDist(ref.dist, ref.time, seg.start_m);
+      const dEnd = interpAtDist(l.axis.dist, l.axis.time, seg.end_m) - interpAtDist(ref.dist, ref.time, seg.end_m);
+      const segDelta = dEnd - dStart;
+      if (Number.isNaN(dStart) || Number.isNaN(dEnd)) continue;
+      out.push({ x: seg.end_m, y: dEnd, color: l.color, dir: "down", label: fmtSegmentTime(segDelta) });
+    }
   }
   return out;
 }
