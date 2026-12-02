@@ -11,7 +11,7 @@ function text(e) {
 }
 
 export function isAuthError(e) {
-  return /jwt|token|unauthori[sz]ed|not authenticated|\b40[13]\b/i.test(text(e));
+  return /jwt|jws|unauthori[sz]ed|not authenticated|invalid (access |refresh )?token|token (is )?expired/i.test(text(e));
 }
 
 export function isNetworkError(e) {
@@ -38,6 +38,7 @@ export function createUploaderService(deps) {
   let problem = null; // { state, message }
   let retryAt = 0;
   let pruneRetryAt = 0;
+  let generation = 0; // bumped on every auth/settings change so stale ticks can't clobber state
 
   function getStatus() {
     let s;
@@ -86,11 +87,17 @@ export function createUploaderService(deps) {
     saveState(state);
   }
 
-  async function processFile(f) {
+  async function processFile(f, a, c) {
+    let buf;
+    try {
+      buf = io.read(io.join(settings.telemetryDir, f.name));
+    } catch {
+      return; // locked or transient (e.g. EBUSY): leave it un-done so the next tick retries
+    }
     let session;
     try {
       const drivenAt = parseFileDate(f.name) || new Date(f.mtimeMs);
-      session = buildRecords(io.read(io.join(settings.telemetryDir, f.name)), { fileName: f.name, drivenAt });
+      session = buildRecords(buf, { fileName: f.name, drivenAt });
     } catch {
       markDone(f.name, 'error');
       return;
@@ -99,7 +106,7 @@ export function createUploaderService(deps) {
       markDone(f.name, 'empty');
       return;
     }
-    const res = await upload(client, { teamId: settings.teamId, userId: auth.userId, driverName: auth.driverName, session });
+    const res = await upload(c, { teamId: settings.teamId, userId: a.userId, driverName: a.driverName, session });
     if (res.uploaded > 0) state.lastUploadAt = now();
     markDone(f.name, 'uploaded');
   }
@@ -121,26 +128,32 @@ export function createUploaderService(deps) {
       const ready = readyFiles();
       queued = ready.length;
       if (!auth || !settings.teamId || now() < retryAt) return getStatus();
+      const gen = generation;
+      const a = auth;
+      const c = client;
       problem = null;
       if (ready.length > 0) {
         uploading = true;
         emit();
         for (const f of ready) {
+          if (!settings.enabled || gen !== generation) break;
           try {
-            await processFile(f);
+            await processFile(f, a, c);
             queued--;
           } catch (e) {
-            problem = classify(e);
-            retryAt = now() + RETRY_MS;
+            if (gen === generation) {
+              problem = classify(e);
+              retryAt = now() + RETRY_MS;
+            }
             break;
           }
         }
         uploading = false;
       }
       const pruneDue = state.lastPruneAt === null || now() - state.lastPruneAt >= PRUNE_EVERY_MS;
-      if (!problem && pruneDue && now() >= pruneRetryAt) {
+      if (!problem && gen === generation && pruneDue && now() >= pruneRetryAt) {
         try {
-          await prune(client, auth.userId, now());
+          await prune(c, a.userId, now());
           state.lastPruneAt = now();
           saveState(state);
         } catch {
@@ -158,6 +171,7 @@ export function createUploaderService(deps) {
     tick,
     getStatus,
     setAuth(a) {
+      generation++;
       auth = a || null;
       client = auth ? makeClient(auth) : null;
       problem = null;
@@ -165,6 +179,7 @@ export function createUploaderService(deps) {
       emit();
     },
     setSettings(s) {
+      generation++;
       settings = { ...settings, ...s };
       problem = null;
       retryAt = 0;

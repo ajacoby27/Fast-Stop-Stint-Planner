@@ -221,3 +221,50 @@ test('restored state: finished files are never uploaded again', async () => {
   await settle(svc, w);
   assert.equal(w.calls.uploads.length, 0);
 });
+
+test('a tick that started before re-auth does not block the new sign-in', async () => {
+  const w = world();
+  const svc = ready(w);
+  w.addFile('a.ibt');
+  await svc.tick();
+  w.advance(QUIET_MS);
+  let fail;
+  const gate = new Promise((_, rej) => { fail = rej; });
+  w.uploadImpl = () => gate;
+  const pending = svc.tick();
+  await new Promise((r) => setImmediate(r));
+  svc.setAuth({ ...AUTH, accessToken: 'tok2' });
+  fail(new Error('Upload failed: jwt expired'));
+  const s = await pending;
+  assert.notEqual(s.state, 'signed-out');
+  w.uploadImpl = async (_c, args) => ({ uploaded: args.session.records.length, skipped: 0 });
+  await svc.tick();
+  assert.equal(w.calls.uploads.length, 2);
+  assert.deepEqual(w.calls.uploads[1].client, { token: 'tok2' });
+});
+
+test('a file locked by iRacing is retried, not marked error', async () => {
+  const w = world();
+  const svc = ready(w);
+  w.addFile('a.ibt');
+  let reads = 0;
+  const realRead = w.deps.io.read;
+  w.deps.io.read = (p) => {
+    if (reads++ === 0) throw Object.assign(new Error('locked'), { code: 'EBUSY' });
+    return realRead(p);
+  };
+  await settle(svc, w);
+  assert.equal(w.calls.uploads.length, 0);
+  assert.equal(w.calls.saves.at(-1).done['a.ibt'], undefined);
+  await svc.tick();
+  assert.equal(w.calls.uploads.length, 1);
+});
+
+test('auth classifier only matches sign-in problems', () => {
+  for (const m of ['Upload failed: jwt expired', 'Saving lap failed: Unauthorized', 'Invalid token']) {
+    assert.equal(isAuthError(new Error(m)), true, m);
+  }
+  for (const m of ['Saving lap failed: new row violates row-level security policy', 'file k-401-x.ibt failed', 'token bucket full']) {
+    assert.equal(isAuthError(new Error(m)), false, m);
+  }
+});
