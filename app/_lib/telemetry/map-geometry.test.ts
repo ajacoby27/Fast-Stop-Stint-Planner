@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  originOf, projectLap, fitView, toScreen, toWorld, zoomAt, nearestPoint, markerStep, markers, MARKER_MIN_PX,
+  originOf, projectLap, fitView, toScreen, toWorld, zoomAt, nearestPoint, markerStep, markers, MARKER_MIN_PX, normalizePicks,
   type GeoPoint,
 } from "./map-geometry";
 
@@ -101,5 +101,19 @@ describe("distance markers", () => {
     const last = ms[ms.length - 1]!;
     expect(last.d).toBe(5700);
     expect(pts[last.index]!.d).toBe(5700);
+  });
+});
+
+describe("normalizePicks", () => {
+  it("snaps a near-line pick to the lap end when picks are far apart", () => {
+    expect(normalizePicks(5300, 10, 5750)).toEqual([5300, 5750]);
+    expect(normalizePicks(10, 5300, 5750)).toEqual([5300, 5750]);
+  });
+  it("orders normal picks", () => {
+    expect(normalizePicks(600, 1100, 5750)).toEqual([600, 1100]);
+    expect(normalizePicks(1100, 600, 5750)).toEqual([600, 1100]);
+  });
+  it("leaves far-apart picks alone when neither is near the line", () => {
+    expect(normalizePicks(3000, 100, 5750)).toEqual([100, 3000]);
   });
 });

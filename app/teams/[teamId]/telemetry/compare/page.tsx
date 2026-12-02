@@ -27,7 +27,14 @@ export default async function ComparePage({
   const lang = await getLang();
   const t = (k: string) => tr(lang, k);
   const first = rows[0];
-  const segments = first ? await getTeamSegments(teamId, first.track) : [];
+  let segments: Awaited<ReturnType<typeof getTeamSegments>> = [];
+  if (first) {
+    try {
+      segments = await getTeamSegments(teamId, first.track);
+    } catch (e) {
+      console.error("segments unavailable", e);
+    }
+  }
 
   return (
     <main className="mx-auto max-w-7xl p-6 sm:p-8">

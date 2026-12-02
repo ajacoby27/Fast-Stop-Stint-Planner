@@ -7,6 +7,7 @@ import {
   markerStep,
   markers,
   nearestPoint,
+  normalizePicks,
   originOf,
   projectLap,
   toScreen,
@@ -79,6 +80,7 @@ export default function TrackMap({
         : [],
     [laps, origin],
   );
+  const lapLength = useMemo(() => points.reduce((m, p) => Math.max(m, p.d), 0), [points]);
   const fitted = useMemo(() => fitView(points, width, HEIGHT), [points, width]);
   const step = view ? markerStep(view.scale) : 100;
   const marks = useMemo(() => markers(points, step), [points, step]);
@@ -153,15 +155,22 @@ export default function TrackMap({
     line(0, points.length - 1);
 
     for (const s of segments) {
-      const idxs: number[] = [];
+      const runs: [number, number][] = [];
       points.forEach((p, i) => {
-        if (p.d >= s.start_m && p.d <= s.end_m) idxs.push(i);
+        if (p.d < s.start_m || p.d > s.end_m) return;
+        const last = runs[runs.length - 1];
+        if (last && last[1] === i - 1) last[1] = i;
+        else runs.push([i, i]);
       });
-      if (idxs.length === 0) continue;
+      if (runs.length === 0) continue;
       ctx.strokeStyle = SEGMENT_STROKE;
       ctx.lineWidth = 10;
-      line(idxs[0]!, idxs[idxs.length - 1]!);
-      const mid = points[idxs[Math.floor(idxs.length / 2)]!];
+      let longest = runs[0]!;
+      for (const r of runs) {
+        line(r[0], r[1]);
+        if (r[1] - r[0] > longest[1] - longest[0]) longest = r;
+      }
+      const mid = points[Math.floor((longest[0] + longest[1]) / 2)];
       if (mid) {
         const [x, y] = toScreen(mid, view);
         ctx.font = "bold 11px ui-sans-serif, system-ui";
@@ -247,8 +256,9 @@ export default function TrackMap({
       }
       const a = points[startIdx]?.d ?? p.d;
       setStartIdx(null);
-      if (Math.abs(a - p.d) < 1) return;
-      onCreateRange(Math.min(a, p.d), Math.max(a, p.d));
+      const [s, e] = normalizePicks(a, p.d, lapLength);
+      if (e - s < 1) return;
+      onCreateRange(s, e);
       return;
     }
     const seg = segments.find((s) => p.d >= s.start_m && p.d <= s.end_m);

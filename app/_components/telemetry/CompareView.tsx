@@ -119,13 +119,14 @@ export default function CompareView({
 
   const analysisLaps = useMemo<AnalysisLap[]>(() => {
     if (!files) return [];
-    return files.map((f, i) => ({ name: rows[i]?.driver_name ?? "", color: colors[i] ?? colorAt(i), lap: lapChannels(f) }));
+    return files.map((f, i) => ({ name: rows[i]?.driver_name ?? "", lapTime: fmtLapMs(rows[i]?.lap_time_ms ?? 0), color: colors[i] ?? colorAt(i), lap: lapChannels(f) }));
   }, [files, colors, rows]);
 
   function stopCreating() {
     setCreating(false);
     setPending(null);
     setSegName("");
+    setSegError(null);
   }
 
   async function saveSegment() {

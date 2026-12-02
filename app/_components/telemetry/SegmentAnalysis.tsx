@@ -16,6 +16,7 @@ import type { Segment } from "@/app/_lib/telemetry/segments";
 
 export interface AnalysisLap {
   name: string;
+  lapTime: string;
   color: string;
   lap: LapChannels;
 }
@@ -81,6 +82,7 @@ export default function SegmentAnalysis({ segments, laps }: { segments: Segment[
                     <td className="py-1.5 pr-4 align-top">
                       <span className="mr-2 inline-block h-3 w-3 rounded-sm align-middle" style={{ background: lap.color }} />
                       <span className="text-neutral-100">{lap.name}</span>
+                      <span className="ml-2 font-mono text-xs text-neutral-500">{lap.lapTime}</span>
                     </td>
                     <Cell value={fmtM(m.brakePoint)} delta={d ? fmtDistDelta(d.brakePoint, t) : ""} />
                     <Cell

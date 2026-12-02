@@ -101,6 +101,18 @@ export function nearestPoint(points: GeoPoint[], v: View, sx: number, sy: number
   return best;
 }
 
+/**
+ * Order two picked distances. Lap start (d~0) and end (d~lapLength) are the same spot, so when the
+ * picks are more than half a lap apart, the one near the line is treated as the lap end.
+ */
+export function normalizePicks(a: number, b: number, lapLength: number, nearLineM = 50): [number, number] {
+  if (Math.abs(a - b) > lapLength / 2) {
+    if (a <= nearLineM) a = lapLength;
+    else if (b <= nearLineM) b = lapLength;
+  }
+  return [Math.min(a, b), Math.max(a, b)];
+}
+
 export function markerStep(scale: number): number {
   for (const s of MARKER_STEPS) if (s * scale >= MARKER_MIN_PX) return s;
   return 100;
