@@ -28,6 +28,8 @@ export default function TraceChart({
   zeroLine = false,
   decimals = 0,
   markers,
+  padTop = PAD_T,
+  padBottom = PAD_B,
 }: {
   label: string;
   series: Series[];
@@ -40,6 +42,8 @@ export default function TraceChart({
   zeroLine?: boolean;
   decimals?: number;
   markers?: ChartMarker[];
+  padTop?: number;
+  padBottom?: number;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -59,7 +63,7 @@ export default function TraceChart({
 
   const [x0, x1] = xRange;
   const plotW = width - PAD_L - PAD_R;
-  const plotH = height - PAD_T - PAD_B;
+  const plotH = height - padTop - padBottom;
   const toPx = (x: number) => PAD_L + ((x - x0) / (x1 - x0 || 1)) * plotW;
   const toX = (px: number) => x0 + ((px - PAD_L) / plotW) * (x1 - x0);
 
@@ -84,7 +88,7 @@ export default function TraceChart({
     const pad = (hi - lo) * 0.05;
     return [lo - pad, hi + pad];
   }, [series, x0, x1, yFixed, zeroLine]);
-  const toPy = (y: number) => PAD_T + (1 - (y - yMin) / (yMax - yMin)) * plotH;
+  const toPy = (y: number) => padTop + (1 - (y - yMin) / (yMax - yMin)) * plotH;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -101,12 +105,12 @@ export default function TraceChart({
     ctx.fillStyle = "#a3a3a3";
     ctx.fillText(label, PAD_L, 11);
     ctx.fillStyle = "#737373";
-    ctx.fillText(yMax.toFixed(decimals), 4, PAD_T + 8);
-    ctx.fillText(yMin.toFixed(decimals), 4, PAD_T + plotH);
+    ctx.fillText(yMax.toFixed(decimals), 4, padTop + 8);
+    ctx.fillText(yMin.toFixed(decimals), 4, padTop + plotH);
 
     ctx.strokeStyle = "#262626";
     ctx.lineWidth = 1;
-    ctx.strokeRect(PAD_L, PAD_T, plotW, plotH);
+    ctx.strokeRect(PAD_L, padTop, plotW, plotH);
     if (zeroLine && yMin < 0 && yMax > 0) {
       ctx.strokeStyle = "#525252";
       ctx.beginPath();
@@ -117,7 +121,7 @@ export default function TraceChart({
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(PAD_L, PAD_T, plotW, plotH);
+    ctx.rect(PAD_L, padTop, plotW, plotH);
     ctx.clip();
     for (const s of series) {
       let visible = 0;
@@ -152,7 +156,7 @@ export default function TraceChart({
       const vis = markers.filter((mk) => mk.x >= x0 && mk.x <= x1);
       const base: LabelItem[] = vis.map((mk) => ({
         px: toPx(mk.x),
-        py: Math.min(PAD_T + plotH, Math.max(PAD_T, toPy(mk.y))),
+        py: Math.min(padTop + plotH, Math.max(padTop, toPy(mk.y))),
         w: mk.label ? ctx.measureText(mk.label).width + 6 : 0,
         dir: mk.dir,
       }));
@@ -173,7 +177,7 @@ export default function TraceChart({
         ctx.closePath();
         ctx.fill();
       });
-      const boxes = layoutLabels(items, { left: PAD_L, right: width - PAD_R, top: PAD_T, bottom: PAD_T + plotH });
+      const boxes = layoutLabels(items, { left: PAD_L, right: width - PAD_R, top: padTop, bottom: padTop + plotH });
       boxes.forEach((box, i) => {
         if (!box) return;
         ctx.fillStyle = "rgba(10,10,10,0.8)";
@@ -187,8 +191,8 @@ export default function TraceChart({
       const cx = toPx(cursorX);
       ctx.strokeStyle = "#e5e5e5";
       ctx.beginPath();
-      ctx.moveTo(cx, PAD_T);
-      ctx.lineTo(cx, PAD_T + plotH);
+      ctx.moveTo(cx, padTop);
+      ctx.lineTo(cx, padTop + plotH);
       ctx.stroke();
       let tx = width - PAD_R;
       ctx.textAlign = "right";
@@ -208,9 +212,9 @@ export default function TraceChart({
 
     if (drag) {
       ctx.fillStyle = "rgba(52, 211, 153, 0.15)";
-      ctx.fillRect(Math.min(drag.a, drag.b), PAD_T, Math.abs(drag.b - drag.a), plotH);
+      ctx.fillRect(Math.min(drag.a, drag.b), padTop, Math.abs(drag.b - drag.a), plotH);
     }
-  }, [series, x0, x1, yMin, yMax, cursorX, drag, width, height, label, zeroLine, decimals, markers]);
+  }, [series, x0, x1, yMin, yMax, cursorX, drag, width, height, label, zeroLine, decimals, markers, padTop]);
 
   function pxOf(e: React.MouseEvent) {
     const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();

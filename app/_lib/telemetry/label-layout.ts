@@ -6,7 +6,7 @@ export interface Bounds { left: number; right: number; top: number; bottom: numb
 
 export const LABEL_H = 12;
 export const ARROW_H = 6;
-export const MAX_ROWS = 3;
+export const MAX_ROWS = 4;
 const NUDGE = 8;
 
 /** Extra vertical offset (px, >= 0) per item so same-direction arrows within 8 px don't overlap. */
@@ -40,18 +40,19 @@ export function layoutLabels(items: LabelItem[], b: Bounds): (Box | null)[] {
   for (const i of order) {
     const it = items[i]!;
     if (it.w === 0) continue;
-    for (let r = 0; r < MAX_ROWS; r++) {
-      const rawY = it.dir === "down" ? it.py - ARROW_H - (r + 1) * LABEL_H : it.py + ARROW_H + r * LABEL_H;
-      const box: Box = {
-        x: Math.max(b.left, Math.min(it.px - it.w / 2, b.right - it.w)),
-        y: Math.max(b.top, Math.min(rawY, b.bottom - LABEL_H)),
-        w: it.w,
-        h: LABEL_H,
-      };
-      if (placed.some((p) => hit(box, p)) || arrows.some((a) => hit(box, a))) continue;
-      placed.push(box);
-      result[i] = box;
-      break;
+    const above = (r: number) => it.py - ARROW_H - (r + 1) * LABEL_H;
+    const below = (r: number) => (it.dir === "down" ? it.py + 2 + r * LABEL_H : it.py + ARROW_H + r * LABEL_H);
+    const sides = it.dir === "down" ? [above, below] : [below, above];
+    search: for (const yOf of sides) {
+      for (let r = 0; r < MAX_ROWS; r++) {
+        const y = yOf(r);
+        if (y < b.top || y > b.bottom - LABEL_H) continue;
+        const box: Box = { x: Math.max(b.left, Math.min(it.px - it.w / 2, b.right - it.w)), y, w: it.w, h: LABEL_H };
+        if (placed.some((p) => hit(box, p)) || arrows.some((a) => hit(box, a))) continue;
+        placed.push(box);
+        result[i] = box;
+        break search;
+      }
     }
   }
   return result;

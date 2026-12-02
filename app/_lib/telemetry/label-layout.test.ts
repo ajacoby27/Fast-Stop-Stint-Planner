@@ -14,10 +14,19 @@ describe("layoutLabels", () => {
     expect(r[0]!.y).toBe(100 - ARROW_H - LABEL_H);
     expect(r[1]!.y).toBe(100 - ARROW_H - 2 * LABEL_H);
   });
-  it("hides the 4th of four same-px labels", () => {
-    const it = { px: 100, py: 150, w: 40, dir: "down" as const };
-    const r = layoutLabels([it, it, it, it], B);
-    expect(r.map((x) => x === null)).toEqual([false, false, false, true]);
+  it("caps at 2 * MAX_ROWS labels per px when both sides are free", () => {
+    const it = { px: 100, py: 100, w: 40, dir: "down" as const };
+    const r = layoutLabels(Array.from({ length: 9 }, () => it), B);
+    expect(r.slice(0, 8).every((x) => x !== null)).toBe(true);
+    expect(r[8]).toBeNull();
+  });
+  it("down label near the top flips below the arrow instead of clamping", () => {
+    const r = layoutLabels([{ px: 100, py: 5, w: 40, dir: "down" }], B);
+    expect(r[0]!.y).toBe(5 + 2);
+  });
+  it("up label near the bottom goes above", () => {
+    const r = layoutLabels([{ px: 100, py: 195, w: 40, dir: "up" }], B);
+    expect(r[0]!.y).toBe(195 - ARROW_H - LABEL_H);
   });
   it("clamps near the right edge", () => {
     const r = layoutLabels([{ px: 495, py: 100, w: 60, dir: "down" }], B);

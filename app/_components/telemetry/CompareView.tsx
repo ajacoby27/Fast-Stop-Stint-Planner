@@ -192,7 +192,14 @@ export default function CompareView({
   if (error) return <p className="rounded bg-red-950/50 px-3 py-2 text-sm text-red-300">{t("lapLoadFailed")} {error}</p>;
   if (!files) return <p className="text-neutral-500">{t("loadingLaps")}</p>;
 
-  const common = { xRange, cursorX: cursor, onCursor: setCursor, onZoom: setZoom };
+  const big = showMarkers && segments.length > 0;
+  const common = {
+    xRange,
+    cursorX: cursor,
+    onCursor: setCursor,
+    onZoom: setZoom,
+    ...(big ? { height: 190, padTop: 30, padBottom: 18 } : {}),
+  };
 
   return (
     <div className="space-y-6">
