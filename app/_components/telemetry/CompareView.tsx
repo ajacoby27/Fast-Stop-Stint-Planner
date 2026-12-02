@@ -134,18 +134,20 @@ export default function CompareView({
     }
   }
 
-  async function rename(seg: Segment, name: string) {
+  async function rename(seg: Segment, name: string): Promise<boolean> {
     const invalid = validateSegment({ name, start_m: seg.start_m, end_m: seg.end_m });
     if (invalid) {
       setSegError(t(invalid));
-      return;
+      return false;
     }
     try {
       const updated = await renameSegment(seg.id, name);
       setSegments((s) => sortSegments(s.map((x) => (x.id === seg.id ? updated : x))));
       setSegError(null);
+      return true;
     } catch (e) {
       setSegError(t((e as Error).message));
+      return false;
     }
   }
 
@@ -259,7 +261,7 @@ export default function CompareView({
               segments={segments}
               isManager={isManager}
               onSelect={(s) => setZoom([s.start_m, s.end_m])}
-              onRename={(s, name) => void rename(s, name)}
+              onRename={(s, name) => rename(s, name)}
               onDelete={(s) => void remove(s)}
             />
           </section>

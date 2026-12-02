@@ -52,6 +52,8 @@ export default function TrackMap({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const userMoved = useRef(false);
+  const lastPoints = useRef<GeoPoint[] | null>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean; start: View } | null>(null);
   const [width, setWidth] = useState(600);
   const [view, setView] = useState<View | null>(null);
@@ -59,8 +61,14 @@ export default function TrackMap({
   const [startIdx, setStartIdx] = useState<number | null>(null);
 
   const ref = laps[0];
-  const origin = useMemo(() => (ref ? originOf(ref.lat, ref.lon) : null), [ref]);
-  const points = useMemo<GeoPoint[]>(() => (ref && origin ? projectLap(ref.lat, ref.lon, ref.dist, origin) : []), [ref, origin]);
+  const refLat = ref?.lat;
+  const refLon = ref?.lon;
+  const refDist = ref?.dist;
+  const origin = useMemo(() => (refLat && refLon ? originOf(refLat, refLon) : null), [refLat, refLon]);
+  const points = useMemo<GeoPoint[]>(
+    () => (refLat && refLon && refDist && origin ? projectLap(refLat, refLon, refDist, origin) : []),
+    [refLat, refLon, refDist, origin],
+  );
   const lapPoints = useMemo(
     () =>
       origin
@@ -87,8 +95,12 @@ export default function TrackMap({
   }, []);
 
   useEffect(() => {
-    setView(fitted);
-  }, [fitted]);
+    if (lastPoints.current !== points) {
+      lastPoints.current = points;
+      userMoved.current = false;
+    }
+    if (!userMoved.current) setView(fitted);
+  }, [fitted, points]);
 
   useEffect(() => {
     if (!creating) setStartIdx(null);
@@ -99,6 +111,7 @@ export default function TrackMap({
     if (!c) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      userMoved.current = true;
       const r = c.getBoundingClientRect();
       const f = e.deltaY < 0 ? 1.2 : 1 / 1.2;
       setView((v) => (v ? zoomAt(v, e.clientX - r.left, e.clientY - r.top, f, fitted.scale, fitted.scale * MAX_ZOOM) : v));
@@ -249,7 +262,7 @@ export default function TrackMap({
           <canvas
             ref={canvasRef}
             style={{ width: "100%", height: HEIGHT }}
-            className={`rounded-lg border border-neutral-800 bg-neutral-950 ${creating ? "cursor-crosshair" : "cursor-grab"}`}
+            className={`rounded-lg ring-1 ring-neutral-800 bg-neutral-950 ${creating ? "cursor-crosshair" : "cursor-grab"}`}
             onMouseDown={(e) => {
               if (!view) return;
               const [x, y] = pos(e);
@@ -263,6 +276,7 @@ export default function TrackMap({
                 const dy = y - d.y;
                 if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
                 if (d.moved) {
+                  userMoved.current = true;
                   setView({ ...d.start, tx: d.start.tx + dx, ty: d.start.ty + dy });
                   return;
                 }
@@ -288,7 +302,10 @@ export default function TrackMap({
           />
           <button
             type="button"
-            onClick={() => setView(fitted)}
+            onClick={() => {
+              userMoved.current = false;
+              setView(fitted);
+            }}
             className="absolute right-2 top-2 rounded border border-neutral-700 bg-neutral-900/80 px-2 py-1 text-xs text-neutral-300 hover:text-white"
           >
             {resetLabel}

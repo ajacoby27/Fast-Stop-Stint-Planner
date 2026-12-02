@@ -15,7 +15,7 @@ export default function SegmentList({
   segments: Segment[];
   isManager: boolean;
   onSelect: (s: Segment) => void;
-  onRename: (s: Segment, name: string) => void;
+  onRename: (s: Segment, name: string) => Promise<boolean>;
   onDelete: (s: Segment) => void;
 }) {
   const t = useT();
@@ -33,8 +33,9 @@ export default function SegmentList({
               className="flex gap-1"
               onSubmit={(e) => {
                 e.preventDefault();
-                onRename(s, draft);
-                setEditing(null);
+                void onRename(s, draft).then((ok) => {
+                  if (ok) setEditing(null);
+                });
               }}
             >
               <input
