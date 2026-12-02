@@ -52,17 +52,42 @@ function sendToChild(msg) {
   if (child) child.postMessage(msg);
 }
 
+let restarts = 0;
+let gotStatusSinceStart = false;
+
+function openExternalSafe(url) {
+  try {
+    const proto = new URL(url).protocol;
+    if (proto === 'https:' || proto === 'http:' || proto === 'mailto:') shell.openExternal(url);
+  } catch {
+    // unparseable URL: do nothing
+  }
+}
+
 function startUploader() {
+  gotStatusSinceStart = false;
   child = utilityProcess.fork(path.join(__dirname, 'uploader', 'child.mjs'), [statePath()], { serviceName: 'Fast Stop uploader' });
   child.on('message', (m) => {
     if (m && m.type === 'status') {
+      if (!gotStatusSinceStart) {
+        gotStatusSinceStart = true;
+        restarts = 0;
+      }
       lastStatus = m.status;
       if (win && !win.isDestroyed()) win.webContents.send('fast-stop:status', lastStatus);
     }
   });
   child.on('exit', () => {
     child = null;
-    if (!quitting) setTimeout(startUploader, 5000);
+    if (quitting) return;
+    const delay = Math.min(5000 * 2 ** restarts, 5 * 60 * 1000);
+    restarts += 1;
+    lastStatus = { ...lastStatus, state: 'error', message: 'Uploader stopped — restarting' };
+    if (win && !win.isDestroyed()) win.webContents.send('fast-stop:status', lastStatus);
+    setTimeout(() => {
+      if (quitting) return;
+      startUploader();
+    }, delay);
   });
   sendToChild({ type: 'settings', settings: effectiveSettings() });
   if (lastAuth) sendToChild({ type: 'auth', auth: lastAuth });
@@ -93,7 +118,7 @@ function isAuth(a) {
 }
 
 ipcMain.on('fast-stop:version', (event) => {
-  event.returnValue = app.getVersion();
+  event.returnValue = fromSite(event) ? app.getVersion() : null;
 });
 guarded('fast-stop:set-auth', (auth) => {
   if (!isAuth(auth)) throw new Error('Bad auth payload');
@@ -143,10 +168,10 @@ function createWindow() {
     },
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    openExternalSafe(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (e, url) => {
+  const guardNav = (e, url) => {
     let origin = null;
     try {
       origin = new URL(url).origin;
@@ -155,9 +180,11 @@ function createWindow() {
     }
     if (origin !== SITE_ORIGIN) {
       e.preventDefault();
-      shell.openExternal(url);
+      openExternalSafe(url);
     }
-  });
+  };
+  win.webContents.on('will-navigate', guardNav);
+  win.webContents.on('will-redirect', guardNav);
   win.on('close', (e) => {
     if (!quitting) {
       e.preventDefault();
@@ -173,7 +200,8 @@ function createWindow() {
       quitting = true;
       app.quit();
     });
-    win.webContents.once('did-fail-load', (_e, code, desc) => {
+    win.webContents.once('did-fail-load', (_e, code, desc, _url, isMainFrame) => {
+      if (code === -3 || isMainFrame === false) return;
       console.error('SMOKE FAIL ' + code + ' ' + desc);
       app.exit(1);
     });
@@ -212,6 +240,9 @@ function buildTray() {
 }
 
 app.on('second-instance', showWindow);
+app.on('session-end', () => {
+  quitting = true;
+});
 app.on('before-quit', () => {
   quitting = true;
   if (child) child.kill();
