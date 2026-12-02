@@ -7,12 +7,13 @@ import type { LapFile, LapRow } from "@/app/_lib/telemetry/types";
 import { gunzipJson } from "@/app/_lib/telemetry/gunzip";
 import { deltaSeries } from "@/app/_lib/telemetry/align";
 import { fmtLapMs } from "@/app/_lib/telemetry/leaderboard";
-import { fmtM } from "@/app/_lib/telemetry/segment-metrics";
+import { fmtM, type LapChannels } from "@/app/_lib/telemetry/segment-metrics";
 import { sortSegments, validateSegment, SEGMENT_NAME_MAX, type Segment } from "@/app/_lib/telemetry/segments";
 import { createSegment, deleteSegment, renameSegment } from "@/app/_lib/telemetry/segments-client";
 import TraceChart, { type Series } from "./TraceChart";
 import TrackMap from "./TrackMap";
 import SegmentList from "./SegmentList";
+import SegmentAnalysis, { type AnalysisLap } from "./SegmentAnalysis";
 
 const COLORS = ["#34d399", "#60a5fa", "#f472b6", "#fbbf24"];
 const colorAt = (i: number) => COLORS[i % COLORS.length] ?? "#34d399";
@@ -28,6 +29,11 @@ const CHANNELS: { key: string; label: string; unit: string; yFixed?: [number, nu
 function channel(f: LapFile, key: string): number[] | null {
   const c = f.channels[key];
   return Array.isArray(c) ? c : null;
+}
+
+function lapChannels(f: LapFile): LapChannels {
+  const pick = (k: string) => channel(f, k) ?? undefined;
+  return { dist: f.axis.dist, speed: pick("speed"), throttle: pick("throttle"), brake: pick("brake"), gear: pick("gear"), steering: pick("steering") };
 }
 
 export default function CompareView({
@@ -54,6 +60,7 @@ export default function CompareView({
   const [pending, setPending] = useState<{ start_m: number; end_m: number } | null>(null);
   const [segName, setSegName] = useState("");
   const [segError, setSegError] = useState<string | null>(null);
+  const [showAnalysis, setShowAnalysis] = useState(false);
 
   const colorOf = (i: number) => colors[i] ?? colorAt(i);
 
@@ -109,6 +116,11 @@ export default function CompareView({
       })
       .filter((m): m is NonNullable<typeof m> => m !== null);
   }, [files, colors]);
+
+  const analysisLaps = useMemo<AnalysisLap[]>(() => {
+    if (!files) return [];
+    return files.map((f, i) => ({ name: rows[i]?.driver_name ?? "", color: colors[i] ?? colorAt(i), lap: lapChannels(f) }));
+  }, [files, colors, rows]);
 
   function stopCreating() {
     setCreating(false);
@@ -267,6 +279,23 @@ export default function CompareView({
           </section>
         </div>
       </div>
+
+      <section>
+        <label className="flex items-center gap-2 text-sm text-neutral-200">
+          <input
+            type="checkbox"
+            className="accent-emerald-500"
+            checked={showAnalysis}
+            onChange={(e) => setShowAnalysis(e.target.checked)}
+          />
+          {t("segAnalysis")}
+        </label>
+        {showAnalysis && (
+          <div className="mt-3">
+            <SegmentAnalysis segments={segments} laps={analysisLaps} />
+          </div>
+        )}
+      </section>
 
       <div className="space-y-1">
         <p className="mb-2 text-xs text-neutral-500">{t("zoomHint")}</p>
