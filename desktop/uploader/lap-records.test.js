@@ -93,7 +93,7 @@ test('buildLapRecords keeps clean laps only, numbers them by file position, mark
   assert.equal(sessionKey, '777:ferrari296gt3_spa 2026-12-01 10-10-55');
   assert.deepEqual(records.map((r) => r.lapNumber), [2, 3]);
   assert.deepEqual(records.map((r) => r.lapTimeMs), [3000, 3200]);
-  assert.deepEqual(records.map((r) => r.isSessionBest), [true, false]);
+  assert.deepEqual(records.map((r) => r.isSessionBest), [true, true]); // best of practice AND best of race
   assert.deepEqual(records.map((r) => r.sessionType), ['practice', 'race']);
   assert.deepEqual(records[0].sectorsMs, [800, 700, 1500]);
   assert.equal(records[0].car, 'ferrari296gt3');
@@ -121,4 +121,20 @@ test('extractIds does not let an empty value capture the next YAML line', () => 
   const ids = extractIds(yaml);
   assert.equal(ids.track, 'spa');
   assert.equal(ids.trackName, 'Spa-Francorchamps');
+});
+
+test('buildLapRecords marks only the fastest lap of each session type as best', () => {
+  const buf = makeFakeIbt([
+    { name: 'Lap',         type: I, values: [1, 1, 1,    2, 2, 2,      3, 3, 3,     4, 4] },
+    { name: 'SessionTime', type: D, values: [2, 3, 4,    5, 6, 7.2,    8.2, 9, 10,  11.1, 12] },
+    { name: 'LapDist',     type: F, values: [0, 1000, 2000, 0, 1000, 2000, 0, 1000, 2000, 0, 500] },
+    { name: 'SessionNum',  type: I, values: [0, 0, 0,    0, 0, 0,      2, 2, 2,     2, 2] },
+  ], { sessionYaml: YAML });
+  const { records } = buildLapRecords(buf, { fileName: 'x.ibt', drivenAt: new Date(0) });
+  // practice: 3.0 s (best) and 3.2 s; race: 2.9 s (best)
+  assert.deepEqual(records.map((r) => [r.sessionType, r.lapTimeMs, r.isSessionBest]), [
+    ['practice', 3000, true],
+    ['practice', 3200, false],
+    ['race', 2900, true],
+  ]);
 });

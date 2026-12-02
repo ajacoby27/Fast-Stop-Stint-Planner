@@ -96,17 +96,22 @@ export function buildLapRecords(buf, { fileName, drivenAt }) {
   const times = candidates.map((c) => c.l.timeSec).sort((a, b) => a - b);
   const median = times.length ? times[Math.floor(times.length / 2)] : 0;
   const kept = candidates.filter((c) => c.l.timeSec >= median * MIN_FRACTION_OF_MEDIAN);
-  const best = kept.reduce((b, c) => (!b || c.l.timeSec < b.l.timeSec ? c : b), null);
+  const typeOf = (c) => sessionBucket(ids.sessionTypes[c.l.channels.sessionNum ? c.l.channels.sessionNum[0] : 0]);
+  const bestByType = new Map();
+  for (const c of kept) {
+    const b = bestByType.get(typeOf(c));
+    if (!b || c.l.timeSec < b.l.timeSec) bestByType.set(typeOf(c), c);
+  }
 
   const records = kept.map((c) => {
     const lapTimeMs = Math.round(c.l.timeSec * 1000);
     const { sessionNum, ...channels } = c.l.channels;
-    const sessionType = sessionBucket(ids.sessionTypes[sessionNum ? sessionNum[0] : 0]);
+    const sessionType = typeOf(c);
     return {
       lapNumber: c.lapNumber,
       lapTimeMs,
       sectorsMs: sectorTimesMs(c.l.axis.dist, c.l.axis.time, sectorsPct, lapTimeMs),
-      isSessionBest: c === best,
+      isSessionBest: bestByType.get(sessionType) === c,
       sessionType,
       drivenAt: drivenAt.toISOString(),
       car: ids.car,

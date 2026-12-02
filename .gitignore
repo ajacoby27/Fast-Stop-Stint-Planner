@@ -11,3 +11,6 @@ tsconfig.tsbuildinfo
 .env
 .env.local
 .env*.local
+
+# Desktop app build output
+desktop/release/

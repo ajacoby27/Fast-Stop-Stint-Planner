@@ -67,7 +67,7 @@ Prerequisite: the site is deployed to Vercel (GitHub repo connected, the two
 | `lap_number` | int | |
 | `lap_time_ms` | int | |
 | `sectors_ms` | int[] | computed from the track's sector split points |
-| `is_session_best` | boolean | fastest complete lap of that session |
+| `is_session_best` | boolean | fastest clean lap of its session type within the file |
 | `storage_path` | text | `{user_id}/{lap_id}.json.gz` |
 | `driver_name` | text | display name (profile full_name, fallback iRacing name) |
 | `driven_at` | timestamptz | from the .ibt, not upload time |
@@ -98,7 +98,7 @@ Prerequisite: the site is deployed to Vercel (GitHub repo connected, the two
 
 Done by the uploader (Plan 3), not a server job: on app start and once a
 day, each user's app deletes **their own** laps where `is_session_best =
-false and driven_at < now() - 30 days` (storage object first, then row).
+false and driven_at < now() - 30 days` (rows first, then their storage objects — a leftover file is harmless, a row without a file is not).
 Trade-off accepted: laps of someone who stops using the app are not pruned.
 
 Sizing: ~100–200 KB per lap gzipped → ~5–10k laps in 1 GB free storage.
@@ -110,14 +110,21 @@ Sizing: ~100–200 KB per lap gzipped → ~5–10k laps in 1 GB free storage.
   the window hides to tray (uploads continue).
 - **`preload.cjs`**: exposes `window.fastStop`:
   - `isApp: true`, `version`
-  - `setSession({access_token, refresh_token})` / `clearSession()`
+  - `setAuth(auth)` / `clearAuth()`
+  - `pickFolder()`
   - `getUploadSettings()` / `setUploadSettings({teamId, enabled, telemetryDir})`
   - `getStatus()` + `onStatus(cb)` → `{ teamName, lastUploadAt, queued, error }`
   - `uploadPastSessions()`
-- **Session hand-off**: after login (and on every page load while signed in),
-  the site calls `setSession`. Main stores tokens encrypted with Electron
-  `safeStorage` and uses supabase-js (`autoRefreshToken`) for uploads.
-  Logout on the site → `clearSession()`.
+- **Session hand-off**: the site window is the only owner of the Supabase
+  session. While signed in it calls `window.fastStop.setAuth({ accessToken,
+  userId, driverName, supabaseUrl, supabaseKey })` on load, on every
+  navigation and on every token refresh, and `clearAuth()` when signed out.
+  The app keeps the token in memory only and never refreshes it (refresh
+  tokens rotate; two refreshers would revoke each other). The window keeps
+  running while hidden in the tray (`backgroundThrottling: false`) so tokens
+  stay fresh; the uploader uses supabase-js's `accessToken` option.
+- The uploader runs in an Electron `utilityProcess` so parsing large `.ibt`
+  files never blocks the window.
 - **Minimum-version banner**: site holds `MIN_DESKTOP_VERSION`; when
   `window.fastStop.version` is older, show a banner "Please install the new
   Fast Stop app".
