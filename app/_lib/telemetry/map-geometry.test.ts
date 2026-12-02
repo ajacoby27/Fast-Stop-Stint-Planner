@@ -36,6 +36,16 @@ describe("view math", () => {
     expect(fitView(square, 200, 100, 0)).toEqual({ scale: 1, tx: 50, ty: 0 });
   });
 
+  it("fitView never returns a non-positive or non-finite scale for a tiny or unlaid-out canvas", () => {
+    const a = fitView(square, 0, 0);
+    expect(Number.isFinite(a.scale)).toBe(true);
+    expect(a.scale).toBeGreaterThan(0);
+    expect(Number.isFinite(a.tx) && Number.isFinite(a.ty)).toBe(true);
+    const b = fitView(square, 10, 10, 16);
+    expect(b.scale).toBeGreaterThan(0);
+    expect(Number.isFinite(b.scale)).toBe(true);
+  });
+
   it("toWorld inverts toScreen", () => {
     const v = { scale: 2.5, tx: 13, ty: -7 };
     const [sx, sy] = toScreen({ x: 40, y: 60 }, v);
@@ -69,12 +79,27 @@ describe("distance markers", () => {
     expect(markerStep(0.1)).toBe(100);
   });
 
-  it("places a marker at the first point of each step, even after a wrap sample", () => {
-    const pts: GeoPoint[] = [{ x: 0, y: 0, d: 5790 }, ...Array.from({ length: 26 }, (_, i) => ({ x: i, y: 0, d: i * 10 }))];
-    expect(markers(pts, 100).filter((m) => m.d <= 200)).toEqual([
-      { index: 1, d: 0 },
-      { index: 11, d: 100 },
-      { index: 21, d: 200 },
-    ]);
+  it("places a marker at the first point of each step, skipping a leading wrap sample", () => {
+    const pts: GeoPoint[] = [
+      { x: 0, y: 0, d: 5790 },
+      ...Array.from({ length: 251 }, (_, i) => ({ x: i, y: 0, d: i * 10 })),
+    ];
+    const ms = markers(pts, 100);
+    expect(ms.find((m) => m.d === 0)).toEqual({ index: 1, d: 0 });
+    expect(ms.find((m) => m.d === 100)).toEqual({ index: 11, d: 100 });
+    expect(ms.find((m) => m.d === 200)).toEqual({ index: 21, d: 200 });
+    expect(ms.some((m) => m.index === 0)).toBe(false);
+  });
+
+  it("a lap ending near 5795 places its last band marker at its real position, not index 0", () => {
+    const pts: GeoPoint[] = [
+      { x: 0, y: 0, d: 5795 },
+      ...Array.from({ length: 580 }, (_, i) => ({ x: i, y: 0, d: i * 10 })),
+    ];
+    const ms = markers(pts, 100);
+    expect(ms.some((m) => m.index === 0)).toBe(false);
+    const last = ms[ms.length - 1]!;
+    expect(last.d).toBe(5700);
+    expect(pts[last.index]!.d).toBe(5700);
   });
 });

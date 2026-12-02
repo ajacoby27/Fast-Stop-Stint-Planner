@@ -67,7 +67,9 @@ export function fitView(points: GeoPoint[], width: number, height: number, pad =
   }
   const w = Math.max(maxX - minX, 1e-9);
   const h = Math.max(maxY - minY, 1e-9);
-  const scale = Math.min((width - 2 * pad) / w, (height - 2 * pad) / h);
+  const usableW = Math.max(1, width - 2 * pad);
+  const usableH = Math.max(1, height - 2 * pad);
+  const scale = Math.min(usableW / w, usableH / h);
   return { scale, tx: (width - w * scale) / 2 - minX * scale, ty: (height - h * scale) / 2 - minY * scale };
 }
 
@@ -104,14 +106,28 @@ export function markerStep(scale: number): number {
   return 100;
 }
 
-/** First point of every [k*step, k*step + step) band; robust to a leading wrap sample. */
+/**
+ * One marker per distance band (band = floor(d / step)), at the first sample of each band.
+ * A LapDist wrap (d drops back to ~0 near the start) is skipped: the scan starts after it.
+ */
 export function markers(points: GeoPoint[], step: number): { index: number; d: number }[] {
   const out: { index: number; d: number }[] = [];
   let maxD = 0;
-  for (const p of points) maxD = Math.max(maxD, p.d);
-  for (let m = 0; m <= maxD; m += step) {
-    const index = points.findIndex((p) => p.d >= m && p.d < m + step);
-    if (index >= 0) out.push({ index, d: m });
+  for (let i = 0; i < points.length; i++) maxD = Math.max(maxD, points[i]!.d);
+  let start = 0;
+  for (let i = 1; i <= Math.floor(points.length / 10); i++) {
+    if (points[i]!.d < points[i - 1]!.d - 0.5 * maxD) {
+      start = i;
+      break;
+    }
+  }
+  let lastBand = -1;
+  for (let i = start; i < points.length; i++) {
+    const band = Math.floor(points[i]!.d / step);
+    if (band > lastBand) {
+      out.push({ index: i, d: band * step });
+      lastBand = band;
+    }
   }
   return out;
 }
