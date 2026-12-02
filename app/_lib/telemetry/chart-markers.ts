@@ -38,8 +38,10 @@ export function buildMarkers(segments: SegmentRange[], laps: MarkerLap[]): Recor
         if (y === undefined) return;
         out[ch].push({ x, y, color: l.color, dir, label });
       };
-      if (m.brakePoint !== null && m.peakBrake !== null)
-        add("brake", m.brakePoint, "down", join(`${Math.round(m.peakBrake * 100)}%`, d ? fmtShortDist(d.brakePoint) : ""));
+      if (m.brakePoint !== null && m.peakBrake !== null && m.peakBrakeAt !== null) {
+        add("brake", m.brakePoint, "down", d ? fmtShortDist(d.brakePoint) : "");
+        add("brake", m.peakBrakeAt, "down", join(`${Math.round(m.peakBrake * 100)}%`, d ? fmtShortValue(d.peakBrake === null ? null : d.peakBrake * 100, "%") : ""), m.peakBrake);
+      }
       add("steering", m.turnIn, "down", d ? fmtShortDist(d.turnIn) : "");
       if (m.minSpeed !== null)
         add("speed", m.minSpeedAt, "up", join(`${Math.round(m.minSpeed)} km/h`, d ? fmtShortValue(d.minSpeed, " km/h") : ""), m.minSpeed);

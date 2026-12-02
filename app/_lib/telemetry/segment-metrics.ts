@@ -29,6 +29,7 @@ export interface Shift {
 export interface SegmentMetrics {
   brakePoint: number | null;
   peakBrake: number | null;
+  peakBrakeAt: number | null;
   turnIn: number | null;
   minSpeed: number | null;
   minSpeedAt: number | null;
@@ -85,8 +86,15 @@ export function segmentMetrics(lap: LapChannels, seg: SegmentRange): SegmentMetr
 
   const kBrake = brake ? firstK(idx, 0, (i) => (brake[i] ?? 0) >= BRAKE_ON) : null;
   let peakBrake: number | null = null;
+  let peakBrakeAt: number | null = null;
   if (brake && kBrake !== null) {
-    for (const i of idx) peakBrake = Math.max(peakBrake ?? 0, brake[i] ?? 0);
+    for (const i of idx) {
+      const v = brake[i] ?? 0;
+      if (peakBrake === null || v > peakBrake) {
+        peakBrake = v;
+        peakBrakeAt = lap.dist[i] ?? null;
+      }
+    }
   }
 
   let turnIn: number | null = null;
@@ -123,6 +131,7 @@ export function segmentMetrics(lap: LapChannels, seg: SegmentRange): SegmentMetr
   return {
     brakePoint: at(kBrake),
     peakBrake,
+    peakBrakeAt,
     turnIn,
     minSpeed,
     minSpeedAt: at(kMin),

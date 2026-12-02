@@ -30,7 +30,7 @@ const m = (x: number, y: number, color: string, dir: "up" | "down", label: strin
 
 describe("buildMarkers", () => {
   const out = buildMarkers([SEG], laps);
-  it("brake", () => expect(out.brake).toEqual([m(300, 0.8, "r", "down", "90%"), m(310, 0.8, "o", "down", "85% +10 m")]));
+  it("brake", () => expect(out.brake).toEqual([m(300, 0.8, "r", "down", ""), m(350, 0.9, "r", "down", "90%"), m(310, 0.8, "o", "down", "+10 m"), m(360, 0.85, "o", "down", "85% −5%")]));
   it("steering", () => expect(out.steering).toEqual([m(380, 30, "r", "down", ""), m(390, 30, "o", "down", "+10 m")]));
   it("speed", () => expect(out.speed).toEqual([m(500, 80, "r", "up", "80 km/h"), m(500, 82, "o", "up", "82 km/h +2 km/h")]));
   it("throttle", () =>

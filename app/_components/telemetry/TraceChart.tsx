@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { nearestIndex } from "@/app/_lib/telemetry/align";
 import type { ChartMarker } from "@/app/_lib/telemetry/chart-markers";
+import { arrowOffsets, layoutLabels, ARROW_H, type LabelItem } from "@/app/_lib/telemetry/label-layout";
 
 export interface Series {
   color: string;
@@ -148,29 +149,37 @@ export default function TraceChart({
 
     if (markers) {
       ctx.font = "10px ui-sans-serif, system-ui";
-      markers.forEach((mk, n) => {
-        if (mk.x < x0 || mk.x > x1) return;
-        const px = toPx(mk.x);
-        const py = Math.min(PAD_T + plotH, Math.max(PAD_T, toPy(mk.y)));
-        const down = mk.dir === "down";
-        ctx.fillStyle = mk.color;
+      const vis = markers.filter((mk) => mk.x >= x0 && mk.x <= x1);
+      const base: LabelItem[] = vis.map((mk) => ({
+        px: toPx(mk.x),
+        py: Math.min(PAD_T + plotH, Math.max(PAD_T, toPy(mk.y))),
+        w: mk.label ? ctx.measureText(mk.label).width + 6 : 0,
+        dir: mk.dir,
+      }));
+      const offs = arrowOffsets(base);
+      const items = base.map((it, i) => ({ ...it, py: it.dir === "down" ? it.py - (offs[i] ?? 0) : it.py + (offs[i] ?? 0) }));
+      items.forEach((it, i) => {
+        ctx.fillStyle = vis[i]!.color;
         ctx.beginPath();
-        if (down) {
-          ctx.moveTo(px, py - 3);
-          ctx.lineTo(px - 3.5, py - 9);
-          ctx.lineTo(px + 3.5, py - 9);
+        if (it.dir === "down") {
+          ctx.moveTo(it.px, it.py);
+          ctx.lineTo(it.px - 3.5, it.py - ARROW_H);
+          ctx.lineTo(it.px + 3.5, it.py - ARROW_H);
         } else {
-          ctx.moveTo(px, py + 3);
-          ctx.lineTo(px - 3.5, py + 9);
-          ctx.lineTo(px + 3.5, py + 9);
+          ctx.moveTo(it.px, it.py);
+          ctx.lineTo(it.px - 3.5, it.py + ARROW_H);
+          ctx.lineTo(it.px + 3.5, it.py + ARROW_H);
         }
         ctx.closePath();
         ctx.fill();
-        if (mk.label) {
-          const off = (n % 3) * 11;
-          const ty = down ? py - 12 - off : py + 19 + off;
-          ctx.fillText(mk.label, px + 5, Math.min(PAD_T + plotH - 1, Math.max(PAD_T + 9, ty)));
-        }
+      });
+      const boxes = layoutLabels(items, { left: PAD_L, right: width - PAD_R, top: PAD_T, bottom: PAD_T + plotH });
+      boxes.forEach((box, i) => {
+        if (!box) return;
+        ctx.fillStyle = "rgba(10,10,10,0.8)";
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.fillStyle = vis[i]!.color;
+        ctx.fillText(vis[i]!.label, box.x + 3, box.y + 9);
       });
     }
 

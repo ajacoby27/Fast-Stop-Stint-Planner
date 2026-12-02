@@ -70,6 +70,7 @@ describe("segmentMetrics", () => {
     expect(segmentMetrics(REF, SEG)).toEqual({
       brakePoint: 300,
       peakBrake: 0.9,
+      peakBrakeAt: 350,
       turnIn: 380,
       minSpeed: 80,
       minSpeedAt: 500,
@@ -88,6 +89,7 @@ describe("segmentMetrics", () => {
     const m = segmentMetrics(REF, { start_m: 0, end_m: 250 });
     expect(m.brakePoint).toBeNull();
     expect(m.peakBrake).toBeNull();
+    expect(m.peakBrakeAt).toBeNull();
     expect(m.turnIn).toBeNull();
     expect(m.shifts).toEqual([]);
   });
@@ -95,7 +97,7 @@ describe("segmentMetrics", () => {
   it("handles missing channels", () => {
     const m = segmentMetrics({ dist: DIST }, SEG);
     expect(m).toEqual({
-      brakePoint: null, peakBrake: null, turnIn: null, minSpeed: null, minSpeedAt: null,
+      brakePoint: null, peakBrake: null, peakBrakeAt: null, turnIn: null, minSpeed: null, minSpeedAt: null,
       throttleOn: null, fullThrottle: null, pickupLength: null, shifts: [],
     });
   });
