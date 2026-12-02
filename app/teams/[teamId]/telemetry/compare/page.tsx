@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTeam, getMyRole } from "@/app/_lib/db";
-import { getLapsByIds } from "@/app/_lib/telemetry/queries";
+import { getLapsByIds, getTeamSegments } from "@/app/_lib/telemetry/queries";
 import { parseLapIds } from "@/app/_lib/telemetry/compareUrl";
 import type { LapRow } from "@/app/_lib/telemetry/types";
 import { getLang } from "@/app/_lib/lang-server";
@@ -27,6 +27,7 @@ export default async function ComparePage({
   const lang = await getLang();
   const t = (k: string) => tr(lang, k);
   const first = rows[0];
+  const segments = first ? await getTeamSegments(teamId, first.track) : [];
 
   return (
     <main className="mx-auto max-w-7xl p-6 sm:p-8">
@@ -36,7 +37,7 @@ export default async function ComparePage({
       <h1 className="mb-6 mt-1 text-2xl font-bold text-emerald-400">
         {first ? `${first.car_name} · ${first.track_name}` : t("telemetry")}
       </h1>
-      {rows.length === 0 ? <p className="text-neutral-500">{t("noLapsSelected")}</p> : <CompareView rows={rows} />}
+      {rows.length === 0 ? <p className="text-neutral-500">{t("noLapsSelected")}</p> : <CompareView rows={rows} teamId={teamId} track={first?.track ?? ""} isManager={role === "manager"} initialSegments={segments} />}
     </main>
   );
 }
