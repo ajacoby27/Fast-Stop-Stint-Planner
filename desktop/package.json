@@ -1,0 +1,47 @@
+{
+  "name": "fast-stop-desktop",
+  "productName": "Fast Stop",
+  "version": "1.0.0",
+  "description": "Fast Stop — iRacing team telemetry uploader and planner",
+  "author": "Fast Stop",
+  "private": true,
+  "type": "module",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "start:local": "electron . --url=http://localhost:3000",
+    "smoke": "electron . --smoke",
+    "test": "node --test \"uploader/*.test.js\" \"lib/*.test.js\"",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "app.faststop.desktop",
+    "productName": "Fast Stop",
+    "asar": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lib/**/*",
+      "uploader/**/*",
+      "!**/*.test.js",
+      "!uploader/fake-ibt.js"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}
