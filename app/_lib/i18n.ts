@@ -215,6 +215,8 @@ const en: Dict = {
   shorter: "shorter",
   same: "same",
   changeColour: "Change colour",
+  showMarkers: "Show markers",
+  markersHint: "Create a segment to see markers on the charts.",
 };
 
 const fr: Dict = {
@@ -407,6 +409,8 @@ const fr: Dict = {
   shorter: "plus court",
   same: "identique",
   changeColour: "Changer la couleur",
+  showMarkers: "Afficher les repères",
+  markersHint: "Créez un segment pour voir les repères sur les graphiques.",
 };
 
 const pt: Dict = {
@@ -599,6 +603,8 @@ const pt: Dict = {
   shorter: "mais curto",
   same: "igual",
   changeColour: "Mudar cor",
+  showMarkers: "Mostrar marcadores",
+  markersHint: "Crie um segmento para ver marcadores nos gráficos.",
 };
 
 const de: Dict = {
@@ -791,6 +797,8 @@ const de: Dict = {
   shorter: "kürzer",
   same: "gleich",
   changeColour: "Farbe ändern",
+  showMarkers: "Markierungen anzeigen",
+  markersHint: "Lege ein Segment an, um Markierungen in den Diagrammen zu sehen.",
 };
 
 const es: Dict = {
@@ -983,6 +991,8 @@ const es: Dict = {
   shorter: "más corto",
   same: "igual",
   changeColour: "Cambiar color",
+  showMarkers: "Mostrar marcadores",
+  markersHint: "Crea un segmento para ver marcadores en los gráficos.",
 };
 
 const MESSAGES: Record<Lang, Dict> = { en, fr, pt, de, es };

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { nearestIndex } from "@/app/_lib/telemetry/align";
+import type { ChartMarker } from "@/app/_lib/telemetry/chart-markers";
 
 export interface Series {
   color: string;
@@ -25,6 +26,7 @@ export default function TraceChart({
   yFixed,
   zeroLine = false,
   decimals = 0,
+  markers,
 }: {
   label: string;
   series: Series[];
@@ -36,6 +38,7 @@ export default function TraceChart({
   yFixed?: [number, number];
   zeroLine?: boolean;
   decimals?: number;
+  markers?: ChartMarker[];
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -143,6 +146,34 @@ export default function TraceChart({
     }
     ctx.restore();
 
+    if (markers) {
+      ctx.font = "10px ui-sans-serif, system-ui";
+      markers.forEach((mk, n) => {
+        if (mk.x < x0 || mk.x > x1) return;
+        const px = toPx(mk.x);
+        const py = Math.min(PAD_T + plotH, Math.max(PAD_T, toPy(mk.y)));
+        const down = mk.dir === "down";
+        ctx.fillStyle = mk.color;
+        ctx.beginPath();
+        if (down) {
+          ctx.moveTo(px, py - 3);
+          ctx.lineTo(px - 3.5, py - 9);
+          ctx.lineTo(px + 3.5, py - 9);
+        } else {
+          ctx.moveTo(px, py + 3);
+          ctx.lineTo(px - 3.5, py + 9);
+          ctx.lineTo(px + 3.5, py + 9);
+        }
+        ctx.closePath();
+        ctx.fill();
+        if (mk.label) {
+          const off = (n % 3) * 11;
+          const ty = down ? py - 12 - off : py + 19 + off;
+          ctx.fillText(mk.label, px + 5, Math.min(PAD_T + plotH - 1, Math.max(PAD_T + 9, ty)));
+        }
+      });
+    }
+
     if (cursorX !== null && cursorX >= x0 && cursorX <= x1) {
       const cx = toPx(cursorX);
       ctx.strokeStyle = "#e5e5e5";
@@ -170,7 +201,7 @@ export default function TraceChart({
       ctx.fillStyle = "rgba(52, 211, 153, 0.15)";
       ctx.fillRect(Math.min(drag.a, drag.b), PAD_T, Math.abs(drag.b - drag.a), plotH);
     }
-  }, [series, x0, x1, yMin, yMax, cursorX, drag, width, height, label, zeroLine, decimals]);
+  }, [series, x0, x1, yMin, yMax, cursorX, drag, width, height, label, zeroLine, decimals, markers]);
 
   function pxOf(e: React.MouseEvent) {
     const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
