@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllPages } from "./paging";
 import { LAP_COLUMNS, type LapRow } from "./types";
+import { SEGMENT_COLUMNS, type Segment } from "./segments";
 
 export async function getMyUserId(): Promise<string | null> {
   const supabase = await createClient();
@@ -30,4 +31,16 @@ export async function getLapsByIds(teamId: string, ids: string[]): Promise<LapRo
   const supabase = await createClient();
   const { data } = await supabase.from("laps").select(LAP_COLUMNS).eq("team_id", teamId).in("id", ids);
   return (data ?? []) as LapRow[];
+}
+
+export async function getTeamSegments(teamId: string, track: string): Promise<Segment[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("segments")
+    .select(SEGMENT_COLUMNS)
+    .eq("team_id", teamId)
+    .eq("track", track)
+    .order("start_m", { ascending: true });
+  if (error) throw new Error("Could not load segments: " + error.message);
+  return (data ?? []) as Segment[];
 }
