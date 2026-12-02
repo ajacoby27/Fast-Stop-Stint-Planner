@@ -24,3 +24,16 @@ test('telemetry folder: explicit choice wins, else first existing candidate, els
   assert.equal(resolveTelemetryDir(DEFAULT_SETTINGS, home, (p) => p === docs), docs);
   assert.equal(resolveTelemetryDir(DEFAULT_SETTINGS, home, () => false), oneDrive);
 });
+
+test('telemetry folder: the real Documents folder is tried first and wins when it exists', () => {
+  const home = path.join('C:', 'Users', 'me');
+  const documentsDir = path.join('D:', 'Redirected', 'Docs');
+  const cands = telemetryCandidates(home, documentsDir);
+  assert.equal(cands[0], path.join(documentsDir, 'iRacing', 'telemetry'));
+  assert.equal(cands.length, 3);
+  assert.deepEqual(telemetryCandidates(home, ''), telemetryCandidates(home, undefined));
+  // de-duplicated when documentsDir equals the OneDrive/Documents path
+  assert.equal(telemetryCandidates(home, path.join(home, 'Documents')).length, 2);
+  assert.equal(resolveTelemetryDir(DEFAULT_SETTINGS, home, (p) => p === cands[0] || p === cands[1], documentsDir), cands[0]);
+  assert.equal(resolveTelemetryDir(DEFAULT_SETTINGS, home, () => false, documentsDir), cands[0]);
+});

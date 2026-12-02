@@ -18,7 +18,29 @@ try {
   initialState = null;
 }
 
+const logPath = path.join(path.dirname(statePath), 'uploader.log');
+function log(message) {
+  try {
+    try {
+      if (fs.statSync(logPath).size > 1024 * 1024) fs.renameSync(logPath, logPath + '.1');
+    } catch {
+      // no log yet
+    }
+    fs.appendFileSync(logPath, new Date().toISOString() + ' ' + message + '\n');
+  } catch {
+    // logging must never take the uploader down
+  }
+}
+process.on('uncaughtException', (e) => {
+  log('uncaughtException: ' + ((e && e.stack) || e));
+  process.exit(1);
+});
+process.on('unhandledRejection', (e) => {
+  log('unhandledRejection: ' + ((e && e.stack) || e));
+});
+
 const service = createUploaderService({
+  log,
   initialState,
   now: () => Date.now(),
   io: {
@@ -57,5 +79,5 @@ process.parentPort.on('message', (e) => {
 });
 
 setInterval(() => {
-  service.tick().catch(() => {});
+  service.tick().catch((e) => log('tick failed: ' + ((e && e.message) || e)));
 }, TICK_MS);

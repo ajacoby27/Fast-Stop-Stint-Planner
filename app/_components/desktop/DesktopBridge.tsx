@@ -34,7 +34,11 @@ export default function DesktopBridge() {
     const d = getDesktop();
     if (!d) return;
     const supabase = createClient();
+    // The tray window is hidden; auth-js pauses token refresh when the document is hidden.
+    void supabase.auth.startAutoRefresh();
+    let cancelled = false;
     supabase.auth.getSession().then(({ data }) => {
+      if (cancelled) return;
       if (data.session) void d.setAuth(toAuth(data.session));
       else void d.clearAuth();
     });
@@ -42,7 +46,10 @@ export default function DesktopBridge() {
       if (session) void d.setAuth(toAuth(session));
       else void d.clearAuth();
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      data.subscription.unsubscribe();
+    };
   }, [pathname]);
 
   if (!outdated) return null;

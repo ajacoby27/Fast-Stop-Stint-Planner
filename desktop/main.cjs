@@ -28,6 +28,14 @@ let lastStatus = { state: 'signed-out', teamName: null, lastUploadAt: null, queu
 
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 const statePath = () => path.join(app.getPath('userData'), 'uploader-state.json');
+const logPath = () => path.join(app.getPath('userData'), 'uploader.log');
+function appendLog(message) {
+  try {
+    fs.appendFileSync(logPath(), new Date().toISOString() + ' ' + message + '\n');
+  } catch {
+    // logging must never throw
+  }
+}
 const isDir = (p) => {
   try {
     return fs.statSync(p).isDirectory();
@@ -45,7 +53,7 @@ function loadSettings() {
 }
 
 function effectiveSettings() {
-  return { ...settings, telemetryDir: settingsLib.resolveTelemetryDir(settings, app.getPath('home'), isDir) };
+  return { ...settings, telemetryDir: settingsLib.resolveTelemetryDir(settings, app.getPath('home'), isDir, app.getPath('documents')) };
 }
 
 function sendToChild(msg) {
@@ -77,9 +85,10 @@ function startUploader() {
       if (win && !win.isDestroyed()) win.webContents.send('fast-stop:status', lastStatus);
     }
   });
-  child.on('exit', () => {
+  child.on('exit', (code) => {
     child = null;
     if (quitting) return;
+    appendLog('uploader process exited unexpectedly (code ' + code + ')');
     const delay = Math.min(5000 * 2 ** restarts, 5 * 60 * 1000);
     restarts += 1;
     lastStatus = { ...lastStatus, state: 'error', message: 'Uploader stopped — restarting' };
@@ -132,7 +141,13 @@ guarded('fast-stop:clear-auth', () => {
 guarded('fast-stop:get-settings', () => effectiveSettings());
 guarded('fast-stop:set-settings', (patch) => {
   settings = settingsLib.mergeSettings(settings, patch);
-  fs.writeFileSync(settingsPath(), JSON.stringify(settings, null, 2));
+  try {
+    const tmp = settingsPath() + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(settings, null, 2));
+    fs.renameSync(tmp, settingsPath());
+  } catch (e) {
+    appendLog('could not save settings: ' + ((e && e.message) || e));
+  }
   sendToChild({ type: 'settings', settings: effectiveSettings() });
   return effectiveSettings();
 });
@@ -219,12 +234,13 @@ function buildTray() {
         {
           label: 'Start with Windows',
           type: 'checkbox',
-          checked: app.getLoginItemSettings().openAtLogin,
+          checked: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin,
           click: (item) => {
             app.setLoginItemSettings({ openAtLogin: item.checked, args: ['--hidden'] });
             refresh();
           },
         },
+        { label: 'Open log folder', click: () => shell.openPath(app.getPath('userData')) },
         { type: 'separator' },
         {
           label: 'Quit',

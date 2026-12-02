@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createUploaderService, QUIET_MS, RETRY_MS, PRUNE_EVERY_MS, isAuthError, isNetworkError } from './service.js';
+import { createUploaderService, QUIET_MS, RETRY_MS, PRUNE_EVERY_MS, RETENTION_MS, isAuthError, isNetworkError } from './service.js';
 
 const AUTH = { accessToken: 'tok', userId: 'U', driverName: 'Alex', supabaseUrl: 'https://x.supabase.co', supabaseKey: 'pk' };
 const SETTINGS = { enabled: true, teamId: 'T', teamName: 'Team', telemetryDir: 'DIR' };
@@ -267,4 +267,51 @@ test('auth classifier only matches sign-in problems', () => {
   for (const m of ['Saving lap failed: new row violates row-level security policy', 'file k-401-x.ibt failed', 'token bucket full']) {
     assert.equal(isAuthError(new Error(m)), false, m);
   }
+});
+
+test('missing telemetry folder shows an error, and clears when the folder appears', async () => {
+  const w = world();
+  let broken = true;
+  const origList = w.deps.io.list;
+  w.deps.io.list = (d) => {
+    if (broken) { const e = new Error("ENOENT: no such file or directory, scandir 'DIR'"); e.code = 'ENOENT'; throw e; }
+    return origList(d);
+  };
+  const svc = ready(w);
+  const st = await svc.tick();
+  assert.equal(st.state, 'error');
+  assert.equal(st.message, 'Telemetry folder not found: DIR');
+  broken = false;
+  assert.equal((await svc.tick()).state, 'idle');
+});
+
+test('log is called for parse errors and upload failures', async () => {
+  const w = world();
+  const lines = [];
+  w.deps.log = (m) => lines.push(m);
+  const svc = ready(w);
+  w.addFile('bad.ibt', { throws: true });
+  await settle(svc, w);
+  assert.ok(lines.some((l) => l.includes('bad.ibt') && l.includes('Not a valid .ibt file')));
+  w.addFile('ok.ibt');
+  w.uploadImpl = async () => { throw new Error('quota exceeded'); };
+  await settle(svc, w);
+  assert.ok(lines.some((l) => l.includes('quota exceeded')));
+});
+
+test('backfill skips expired non-best laps', async () => {
+  const w = world();
+  const old = new Date(w.now() - RETENTION_MS - 86400000).toISOString();
+  const svc = ready(w);
+  w.addFile('a.ibt', { records: [
+    { lap: 1, isSessionBest: true, drivenAt: old },
+    { lap: 2, isSessionBest: false, drivenAt: old },
+    { lap: 3, isSessionBest: false, drivenAt: old },
+  ] });
+  w.addFile('b.ibt', { records: [{ lap: 1, isSessionBest: false, drivenAt: old }] });
+  await settle(svc, w);
+  assert.equal(w.calls.uploads.length, 1);
+  assert.deepEqual(w.calls.uploads[0].args.session.records.map((r) => r.lap), [1]);
+  assert.equal(w.calls.saves.at(-1).done['b.ibt'], 'empty');
+  assert.equal(w.calls.saves.at(-1).done['a.ibt'], 'uploaded');
 });

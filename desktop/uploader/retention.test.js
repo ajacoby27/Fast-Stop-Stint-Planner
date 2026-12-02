@@ -77,3 +77,22 @@ test('errors are thrown with a readable message; no files removed if the row del
   assert.deepEqual(f.removed, []);
   await assert.rejects(pruneOwnLaps(fakeSupabase({ old: OLD, removeError: { message: 'x' } }).client, 'U', NOW), /Could not delete old lap files: x/);
 });
+
+test('keeps deleting batches until a short batch', async () => {
+  const mk = (n, off) => Array.from({ length: n }, (_, i) => ({ id: 'r' + (off + i), storage_path: 'U/' + (off + i) }));
+  const batches = [mk(500, 0), mk(3, 500)];
+  let sel = 0;
+  const removed = [];
+  const client = {
+    from() {
+      return {
+        select: () => query({ data: batches[sel++] || [], error: null }, [], 's'),
+        delete: () => ({ in: (_c, ids) => ({ select: async () => ({ data: ids.map((id) => ({ id })), error: null }) }) }),
+      };
+    },
+    storage: { from: () => ({ remove: async (p) => { removed.push(...p); return { error: null }; } }) },
+  };
+  assert.deepEqual(await pruneOwnLaps(client, 'U', NOW), { deleted: 503 });
+  assert.equal(sel, 2);
+  assert.equal(removed.length, 503);
+});

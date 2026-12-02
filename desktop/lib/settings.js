@@ -17,15 +17,16 @@ export function mergeSettings(current, patch) {
   return out;
 }
 
-export function telemetryCandidates(home) {
-  return [
-    path.join(home, 'OneDrive', 'Documents', 'iRacing', 'telemetry'),
-    path.join(home, 'Documents', 'iRacing', 'telemetry'),
-  ];
+export function telemetryCandidates(home, documentsDir) {
+  const list = [];
+  if (typeof documentsDir === 'string' && documentsDir) list.push(path.join(documentsDir, 'iRacing', 'telemetry'));
+  list.push(path.join(home, 'OneDrive', 'Documents', 'iRacing', 'telemetry'));
+  list.push(path.join(home, 'Documents', 'iRacing', 'telemetry'));
+  return [...new Set(list)];
 }
 
-export function resolveTelemetryDir(settings, home, isDir) {
+export function resolveTelemetryDir(settings, home, isDir, documentsDir) {
   if (settings.telemetryDir) return settings.telemetryDir;
-  const cands = telemetryCandidates(home);
+  const cands = telemetryCandidates(home, documentsDir);
   return cands.find(isDir) ?? cands[0];
 }

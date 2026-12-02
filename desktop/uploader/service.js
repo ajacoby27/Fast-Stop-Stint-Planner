@@ -5,6 +5,7 @@
 export const QUIET_MS = 6000;
 export const RETRY_MS = 60_000;
 export const PRUNE_EVERY_MS = 24 * 60 * 60 * 1000;
+export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000; // keep in step with retention.js RETENTION_DAYS
 
 function text(e) {
   return String((e && e.message) || e);
@@ -24,6 +25,7 @@ export function freshState(nowMs) {
 
 export function createUploaderService(deps) {
   const { io, buildRecords, parseFileDate, upload, prune, makeClient, saveState, onStatus, now } = deps;
+  const log = deps.log || (() => {});
   const state = deps.initialState || freshState(now());
   if (!deps.initialState) saveState(state);
 
@@ -36,6 +38,7 @@ export function createUploaderService(deps) {
   let uploading = false;
   let queued = 0;
   let problem = null; // { state, message }
+  let folderProblem = null; // { state, message } — telemetry folder missing
   let retryAt = 0;
   let pruneRetryAt = 0;
   let generation = 0; // bumped on every auth/settings change so stale ticks can't clobber state
@@ -45,10 +48,11 @@ export function createUploaderService(deps) {
     if (!settings.enabled) s = 'off';
     else if (!auth) s = 'signed-out';
     else if (!settings.teamId) s = 'no-team';
+    else if (folderProblem) s = folderProblem.state;
     else if (problem) s = problem.state;
     else if (uploading) s = 'uploading';
     else s = 'idle';
-    return { state: s, teamName: settings.teamName, lastUploadAt: state.lastUploadAt, queued, message: problem ? problem.message : null };
+    return { state: s, teamName: settings.teamName, lastUploadAt: state.lastUploadAt, queued, message: folderProblem ? folderProblem.message : problem ? problem.message : null };
   }
 
   function emit() {
@@ -58,8 +62,15 @@ export function createUploaderService(deps) {
   function listFiles() {
     if (!settings.telemetryDir) return [];
     try {
-      return io.list(settings.telemetryDir);
-    } catch {
+      const files = io.list(settings.telemetryDir);
+      folderProblem = null;
+      return files;
+    } catch (e) {
+      if ((e && e.code === 'ENOENT') || text(e).includes('ENOENT')) {
+        const message = 'Telemetry folder not found: ' + settings.telemetryDir;
+        if (!folderProblem || folderProblem.message !== message) log(message);
+        folderProblem = { state: 'error', message };
+      }
       return [];
     }
   }
@@ -91,22 +102,26 @@ export function createUploaderService(deps) {
     let buf;
     try {
       buf = io.read(io.join(settings.telemetryDir, f.name));
-    } catch {
+    } catch (e) {
+      log('read failed ' + f.name + ': ' + ((e && e.code) || text(e)));
       return; // locked or transient (e.g. EBUSY): leave it un-done so the next tick retries
     }
     let session;
     try {
       const drivenAt = parseFileDate(f.name) || new Date(f.mtimeMs);
       session = buildRecords(buf, { fileName: f.name, drivenAt });
-    } catch {
+    } catch (e) {
+      log('parse error ' + f.name + ': ' + text(e));
       markDone(f.name, 'error');
       return;
     }
-    if (session.records.length === 0) {
+    const cutoff = now() - RETENTION_MS;
+    const kept = session.records.filter((r) => r.isSessionBest || !r.drivenAt || !(Date.parse(r.drivenAt) < cutoff));
+    if (kept.length === 0) {
       markDone(f.name, 'empty');
       return;
     }
-    const res = await upload(c, { teamId: settings.teamId, userId: a.userId, driverName: a.driverName, session });
+    const res = await upload(c, { teamId: settings.teamId, userId: a.userId, driverName: a.driverName, session: { ...session, records: kept } });
     if (res.uploaded > 0) state.lastUploadAt = now();
     markDone(f.name, 'uploaded');
   }
@@ -143,6 +158,7 @@ export function createUploaderService(deps) {
           } catch (e) {
             if (gen === generation) {
               problem = classify(e);
+              log('upload failed (' + problem.state + '): ' + text(e));
               retryAt = now() + RETRY_MS;
             }
             break;
@@ -156,7 +172,8 @@ export function createUploaderService(deps) {
           await prune(c, a.userId, now());
           state.lastPruneAt = now();
           saveState(state);
-        } catch {
+        } catch (e) {
+          log('prune failed: ' + text(e));
           pruneRetryAt = now() + RETRY_MS;
         }
       }
