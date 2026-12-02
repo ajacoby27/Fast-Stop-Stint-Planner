@@ -49,9 +49,23 @@ export interface MetricDeltas {
   shifts: (number | null)[];
 }
 
+/**
+ * Index where the lap begins. LapDist wraps from ~track length back to 0, and real laps
+ * often start with a few samples still near the track length; those precede this index.
+ */
+export function lapStartIndex(dist: number[]): number {
+  let maxD = 0;
+  for (const d of dist) maxD = Math.max(maxD, d);
+  const limit = Math.floor(dist.length / 10);
+  for (let i = 1; i <= limit; i++) {
+    if (dist[i]! < dist[i - 1]! - 0.5 * maxD) return i;
+  }
+  return 0;
+}
+
 export function segmentIndices(dist: number[], seg: SegmentRange): number[] {
   const out: number[] = [];
-  for (let i = 0; i < dist.length; i++) {
+  for (let i = lapStartIndex(dist); i < dist.length; i++) {
     const d = dist[i]!;
     if (d >= seg.start_m && d <= seg.end_m) out.push(i);
   }
@@ -99,6 +113,7 @@ export function segmentMetrics(lap: LapChannels, seg: SegmentRange): SegmentMetr
   const shifts: Shift[] = [];
   if (gear) {
     for (let k = 1; k < idx.length; k++) {
+      if (idx[k]! !== idx[k - 1]! + 1) continue; // only adjacent samples
       const a = gear[idx[k - 1]!] ?? 0;
       const b = gear[idx[k]!] ?? 0;
       if (a >= 1 && b >= 1 && a !== b) shifts.push({ from: a, to: b, at: lap.dist[idx[k]!]! });

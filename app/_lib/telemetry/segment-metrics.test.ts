@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  lapStartIndex,
   segmentIndices,
   segmentMetrics,
   compareMetrics,
@@ -35,6 +36,32 @@ const SEG = { start_m: 200, end_m: 800 };
 describe("segmentIndices", () => {
   it("includes both ends of the range", () => {
     expect(segmentIndices([0, 100, 200, 300], { start_m: 100, end_m: 200 })).toEqual([1, 2]);
+  });
+
+  // Wrap samples need a lap of >= 20 samples: lapStartIndex only scans the first 10% of samples.
+  const WRAP = [5785, 5790, ...Array.from({ length: 18 }, (_, i) => i * 10)];
+  it("ignores LapDist wrap samples at lap start", () => {
+    expect(segmentIndices(WRAP, { start_m: 5780, end_m: 5800 })).toEqual([]);
+    expect(segmentIndices(WRAP, { start_m: 0, end_m: 10 })).toEqual([2, 3]);
+  });
+});
+
+describe("lapStartIndex", () => {
+  it("returns the index where LapDist wraps from track length to 0", () => {
+    expect(lapStartIndex([5785, 5790, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200])).toBe(2);
+    expect(lapStartIndex([0, 10, 20])).toBe(0);
+  });
+});
+
+describe("wrap samples in segmentMetrics", () => {
+  // 30 samples: two wrap samples (dist near track length, brake=1, gear=2) then 0..5000 m, then 5780/5795 at lap end.
+  const dist = [5785, 5790, ...Array.from({ length: 26 }, (_, i) => i * 200), 5780, 5795];
+  const brake = dist.map((_, i) => (i < 2 ? 1 : 0));
+  const gear = dist.map((_, i) => (i < 2 ? 2 : 5));
+  it("does not report wrap samples as brake point or shifts", () => {
+    const m = segmentMetrics({ dist, brake, gear }, { start_m: 5700, end_m: 5800 });
+    expect(m.brakePoint).toBeNull();
+    expect(m.shifts).toEqual([]);
   });
 });
 
