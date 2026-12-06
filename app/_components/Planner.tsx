@@ -205,6 +205,15 @@ export default function Planner({
             <DriversRoster drivers={drivers} onChange={setDrivers} />
           </div>
         </div>
+        {Object.keys(fuelAddByRun).length > 0 && (
+          <button
+            type="button"
+            onClick={() => setFuelAddByRun({})}
+            className="mb-2 text-xs text-amber-300 underline hover:text-amber-100"
+          >
+            {t("fuelAddClearAll")}
+          </button>
+        )}
         <ScheduleTable
           runs={plan.runs}
           drivers={drivers}

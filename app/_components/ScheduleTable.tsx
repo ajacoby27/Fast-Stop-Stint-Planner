@@ -44,9 +44,13 @@ function FuelAddCell({
   const t = useT();
   const shown = String(Math.ceil((units === "gallons" ? litersToGallons(liters) : liters) * 10 - 1e-9) / 10);
   const [draft, setDraft] = useState(shown);
-  useEffect(() => setDraft(shown), [shown]);
+  // Resync after every commit (blur/Enter) so the box shows the amount the plan
+  // actually uses even when it was ignored/clamped and `shown` didn't change.
+  const [commitCount, setCommitCount] = useState(0);
+  useEffect(() => setDraft(shown), [shown, commitCount]);
   const commit = () => {
     if (draft === shown) return;
+    setCommitCount((c) => c + 1);
     const n = Number(draft);
     if (draft.trim() === "" || !Number.isFinite(n) || n <= 0) {
       setDraft(shown);

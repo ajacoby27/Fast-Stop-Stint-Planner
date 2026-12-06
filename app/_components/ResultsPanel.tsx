@@ -46,6 +46,14 @@ export default function ResultsPanel({ plan, units }: Props) {
         <Chip label={`${t("totalFuel")} (${fuel})`} value={formatFuel(plan.totalFuelL, units)} />
       </div>
 
+      {plan.warnings.length > 0 && (
+        <ul className="list-disc pl-5 text-sm text-amber-300">
+          {plan.warnings.map((w, i) => (
+            <li key={i}>{w}</li>
+          ))}
+        </ul>
+      )}
+
       <StintTimeline runs={plan.runs} totalLaps={plan.totalLaps} />
 
       <div className="overflow-x-auto">

@@ -219,6 +219,7 @@ const en: Dict = {
   markersHint: "Create a segment to see markers on the charts.",
   fuelAddCol: "Fuel to add",
   fuelAddReset: "Use calculated amount",
+  fuelAddClearAll: "Clear fuel overrides",
 };
 
 const fr: Dict = {
@@ -415,6 +416,7 @@ const fr: Dict = {
   markersHint: "Créez un segment pour voir les repères sur les graphiques.",
   fuelAddCol: "Carburant à ajouter",
   fuelAddReset: "Utiliser la valeur calculée",
+  fuelAddClearAll: "Effacer les quantités saisies",
 };
 
 const pt: Dict = {
@@ -611,6 +613,7 @@ const pt: Dict = {
   markersHint: "Crie um segmento para ver marcadores nos gráficos.",
   fuelAddCol: "Combustível a adicionar",
   fuelAddReset: "Usar valor calculado",
+  fuelAddClearAll: "Limpar valores de combustível",
 };
 
 const de: Dict = {
@@ -807,6 +810,7 @@ const de: Dict = {
   markersHint: "Lege ein Segment an, um Markierungen in den Diagrammen zu sehen.",
   fuelAddCol: "Nachtanken",
   fuelAddReset: "Berechneten Wert verwenden",
+  fuelAddClearAll: "Eingegebene Tankmengen löschen",
 };
 
 const es: Dict = {
@@ -1003,6 +1007,7 @@ const es: Dict = {
   markersHint: "Crea un segmento para ver marcadores en los gráficos.",
   fuelAddCol: "Combustible a añadir",
   fuelAddReset: "Usar valor calculado",
+  fuelAddClearAll: "Borrar cantidades introducidas",
 };
 
 const MESSAGES: Record<Lang, Dict> = { en, fr, pt, de, es };
