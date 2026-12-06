@@ -38,6 +38,10 @@ let meta = { car: null, track: null };
 let metaSessionKey = null;
 let loggedWaiting = false;
 let connecting = false;
+let chanStatus = null;
+let lastSendLog = 0;
+let sendBad = false;
+let failStreak = 0;
 let lastConnectTry = 0;
 
 function dropChannel() {
@@ -50,6 +54,7 @@ function dropChannel() {
   }
   channel = null;
   channelKey = null;
+  chanStatus = null;
 }
 
 function syncChannel() {
@@ -63,7 +68,14 @@ function syncChannel() {
   try {
     supabase = createClient(auth.supabaseUrl, auth.supabaseKey, { accessToken: async () => auth.accessToken });
     supabase.realtime.setAuth(auth.accessToken);
-    channel = supabase.channel('pitwall:' + settings.teamId, { config: { private: true, broadcast: { self: false } } }).subscribe();
+    channel = supabase.channel('pitwall:' + settings.teamId, { config: { private: true, broadcast: { self: false } } });
+    const mine = channel;
+    channel.subscribe((status, err) => {
+      if (channel !== mine || status === chanStatus) return;
+      chanStatus = status;
+      if (status === 'SUBSCRIBED') log('channel joined');
+      else log('channel ' + status + (err && err.message ? ': ' + err.message : ''));
+    });
     channelKey = want;
   } catch (e) {
     log('channel setup failed: ' + ((e && e.message) || e));
@@ -143,9 +155,28 @@ function readMeta(key) {
 function send(frame, force) {
   const now = Date.now();
   if (!force && now - lastSend < SEND_MS) return;
-  if (!(settings.shareLive && settings.enabled && settings.teamId && auth && channel)) return;
+  if (!(settings.shareLive && settings.enabled && settings.teamId && auth && channel && chanStatus === 'SUBSCRIBED')) return;
   lastSend = now;
-  Promise.resolve(channel.send({ type: 'broadcast', event: 'fuel', payload: frame })).catch((e) => log('send failed: ' + ((e && e.message) || e)));
+  Promise.resolve(channel.send({ type: 'broadcast', event: 'fuel', payload: frame }))
+    .then((res) => {
+      if (res === 'ok') {
+        if (sendBad) log('send recovered');
+        sendBad = false;
+      } else {
+        sendBad = true;
+        if (Date.now() - lastSendLog >= 60000) {
+          lastSendLog = Date.now();
+          log('send failed: ' + res);
+        }
+      }
+    })
+    .catch((e) => {
+      sendBad = true;
+      if (Date.now() - lastSendLog >= 60000) {
+        lastSendLog = Date.now();
+        log('send failed: ' + ((e && e.message) || e));
+      }
+    });
 }
 
 function offlineFrame() {
@@ -153,6 +184,15 @@ function offlineFrame() {
   return r.frame;
 }
 const baseMeta = () => ({ userId: auth ? auth.userId : null, driverName: auth ? auth.driverName : null, car: meta.car, track: meta.track });
+
+function dropIr() {
+  try {
+    if (ir && typeof ir.shutdown === 'function') ir.shutdown();
+  } catch {
+    // already gone
+  }
+  ir = null;
+}
 
 function goOffline() {
   if (wasOnTrack) send(offlineFrame(), true);
@@ -184,7 +224,7 @@ function tick() {
   if (typeof ir.isConnected === 'function' && !ir.isConnected()) {
     log('iRacing disconnected');
     goOffline();
-    ir = null;
+    dropIr();
     return;
   }
   const onTrack = !!num0(ir.get(VARS.IS_ON_TRACK));
@@ -195,7 +235,11 @@ function tick() {
   const uid = num0(ir.get(VARS.SESSION_UNIQUE_ID));
   const sn = num0(ir.get(VARS.SESSION_NUM));
   const key = uid + ':' + sn;
-  if (sessionKey !== null && key !== sessionKey) stint = freshStint();
+  if (sessionKey !== null && key !== sessionKey) {
+    stint = freshStint();
+    meta = { car: null, track: null };
+    metaSessionKey = null;
+  }
   sessionKey = key;
 
   const fuelL = num0(ir.get(VARS.FUEL_LEVEL));
@@ -222,8 +266,22 @@ function tick() {
 setInterval(() => {
   try {
     if (!ir) connectLoop().catch((e) => log('connect failed: ' + ((e && e.message) || e)));
-    else tick();
+    else {
+      tick();
+      failStreak = 0;
+    }
   } catch (e) {
-    log('tick failed: ' + ((e && e.message) || e));
+    failStreak += 1;
+    if (failStreak === 1) log('tick failed: ' + ((e && e.message) || e));
+    if (failStreak >= 5) {
+      log('tick failed 5 times in a row; reconnecting to iRacing');
+      failStreak = 0;
+      try {
+        goOffline();
+      } catch {
+        // best effort
+      }
+      dropIr();
+    }
   }
 }, TICK_MS);

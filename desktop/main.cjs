@@ -113,14 +113,16 @@ function startUploader() {
 function startLive() {
   liveChild = utilityProcess.fork(path.join(__dirname, 'live', 'child.mjs'), [], { serviceName: 'Fast Stop live fuel' });
   const me = liveChild;
+  const startedAt = Date.now();
   me.on('message', (m) => {
     if (m && m.type === 'log' && typeof m.line === 'string') {
-      liveRestarts = 0;
+      if (/connected to iRacing|channel joined/.test(m.line)) liveRestarts = 0;
       appendLog(m.line);
     }
   });
   me.on('exit', (code) => {
     if (liveChild === me) liveChild = null;
+    if (Date.now() - startedAt > 60000) liveRestarts = 0;
     if (quitting) return;
     appendLog('[live] process exited unexpectedly (code ' + code + ')');
     const delay = Math.min(5000 * 2 ** liveRestarts, 5 * 60 * 1000);
