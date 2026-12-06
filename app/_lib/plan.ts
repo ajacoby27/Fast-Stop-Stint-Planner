@@ -26,6 +26,8 @@ export interface RunPlan {
   fuelAddedL: number;
   /** True when fuelAddedL is a user override rather than calculated. */
   fuelOverridden: boolean;
+  /** Run 1: litres in the tank at the start (override or full tank). Other runs: 0. */
+  startFuelL: number;
   refuelTimeS: number;
   tyreTimeS: number;
   pitTimeS: number;
@@ -108,12 +110,17 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
     // User-chosen fill for this stop (litres), clamped to the usable tank.
     let addX: number | null = null;
     let lapsFromFuel = 0;
-    const rawAdd = isStop ? input.fuelAddByRun?.[run] : undefined;
+    const rawAdd = input.fuelAddByRun?.[run];
     if (rawAdd !== undefined && pos(rawAdd)) {
-      const x = Math.min(rawAdd, usableMax * fpl);
-      const lf = Math.floor(x / fpl + 1e-9);
+      // Run 1: litres in the tank at the start (margin stays in reserve).
+      const x = isStop ? Math.min(rawAdd, usableMax * fpl) : Math.min(rawAdd, input.tankCapacityL);
+      const lf = Math.floor(x / fpl + 1e-9) - (isStop ? 0 : input.fuelMarginLaps);
       if (lf < 1) {
-        warnings.push(`Fuel to add at stop ${run - 1} is less than one lap — ignored.`);
+        warnings.push(
+          isStop
+            ? `Fuel to add at stop ${run - 1} is less than one lap — ignored.`
+            : "Fuel at start is less than one lap above the margin — ignored.",
+        );
       } else {
         addX = x;
         lapsFromFuel = lf;
@@ -174,6 +181,7 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
       fuelPerLapL: fpl,
       fuelAddedL: addedL,
       fuelOverridden: addX !== null,
+      startFuelL: isStop ? 0 : addX ?? input.tankCapacityL,
       refuelTimeS,
       tyreTimeS: tTime,
       pitTimeS,

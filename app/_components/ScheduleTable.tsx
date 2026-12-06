@@ -28,6 +28,7 @@ const CORNERS: (keyof TyreCorners)[] = ["LF", "RF", "LR", "RR"];
 
 function FuelAddCell({
   run,
+  label,
   overridden,
   liters,
   units,
@@ -35,6 +36,7 @@ function FuelAddCell({
   onClear,
 }: {
   run: number;
+  label?: string;
   overridden: boolean;
   liters: number;
   units: Units;
@@ -60,7 +62,8 @@ function FuelAddCell({
     onSet(run, n);
   };
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1" title={label}>
+      {label && <span className="text-[10px] text-neutral-500">{label}</span>}
       <input
         type="number"
         step="0.1"
@@ -137,18 +140,15 @@ export default function ScheduleTable({
                 <td className="py-1 pr-3">{r.run}</td>
                 <td className="py-1 pr-3">{formatHMS(r.pitTimeS)}</td>
                 <td className="py-1 pr-3">
-                  {r.run === 1 ? (
-                    <span className="text-neutral-600">—</span>
-                  ) : (
-                    <FuelAddCell
-                      run={r.run}
-                      overridden={r.fuelOverridden}
-                      liters={r.fuelAddedL}
-                      units={units}
-                      onSet={onSetFuelAdd}
-                      onClear={onClearFuelAdd}
-                    />
-                  )}
+                  <FuelAddCell
+                    run={r.run}
+                    label={r.run === 1 ? t("fuelAtStart") : undefined}
+                    overridden={r.fuelOverridden}
+                    liters={r.run === 1 ? r.startFuelL : r.fuelAddedL}
+                    units={units}
+                    onSet={onSetFuelAdd}
+                    onClear={onClearFuelAdd}
+                  />
                 </td>
                 <td className="py-1 pr-3">{formatClock(r.startS, hour12)}</td>
                 <td className="py-1 pr-3">{formatClock(r.endS, hour12)}</td>

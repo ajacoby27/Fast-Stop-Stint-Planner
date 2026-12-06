@@ -90,6 +90,45 @@ describe("buildTeamPlan guards", () => {
 // keep NO_TYRES referenced so the import is used by the type surface
 void NO_TYRES;
 
+describe("buildTeamPlan (fuel at start)", () => {
+  const fixed: TeamPlanInput = { ...base, race: { kind: "fixed-lap", laps: 100 } };
+  const ref = buildTeamPlan(fixed);
+
+  it("defaults to a full tank, unchanged", () => {
+    const plan = buildTeamPlan({ ...base, fuelAddByRun: {} });
+    expect(plan.runs.map((r) => r.laps)).toEqual([29, 29, 29, 2]);
+    expect(plan.runs.map((r) => r.startFuelL)).toEqual([90, 0, 0, 0]);
+    expect(plan.runs[0]!.fuelOverridden).toBe(false);
+  });
+
+  it("60 L at start gives floor(60/3) - margin = 19 laps and more runs", () => {
+    // 110 laps: baseline 29/29/29/23 (4 runs); with 19-lap opener 19/29/29/29/4 (5 runs)
+    const race110: TeamPlanInput = { ...base, race: { kind: "fixed-lap", laps: 110 } };
+    const plan = buildTeamPlan({ ...race110, fuelAddByRun: { 1: 60 } });
+    expect(plan.runs[0]!.laps).toBe(19);
+    expect(plan.runs[0]!.fuelOverridden).toBe(true);
+    expect(plan.runs[0]!.startFuelL).toBe(60);
+    expect(plan.runs[0]!.fuelAddedL).toBe(0);
+    expect(plan.runs[0]!.pitTimeS).toBe(0);
+    expect(plan.runs.length).toBeGreaterThan(buildTeamPlan(race110).runs.length);
+    expect(plan.runs[1]!.fuelOverridden).toBe(false);
+  });
+
+  it("an over-tank value clamps to full-tank behaviour", () => {
+    const plan = buildTeamPlan({ ...fixed, fuelAddByRun: { 1: 500 } });
+    expect(plan.runs.map((r) => r.laps)).toEqual(ref.runs.map((r) => r.laps));
+    expect(plan.runs[0]!.startFuelL).toBe(90);
+  });
+
+  it("too small is ignored with a warning", () => {
+    const plan = buildTeamPlan({ ...fixed, fuelAddByRun: { 1: 5 } });
+    expect(plan.runs.map((r) => r.laps)).toEqual(ref.runs.map((r) => r.laps));
+    expect(plan.runs[0]!.fuelOverridden).toBe(false);
+    expect(plan.runs[0]!.startFuelL).toBe(90);
+    expect(plan.warnings.join(" ")).toContain("Fuel at start is less than one lap");
+  });
+});
+
 describe("buildTeamPlan (fuel to add override)", () => {
   const fixed: TeamPlanInput = { ...base, race: { kind: "fixed-lap", laps: 100 } };
   const fixedBase = buildTeamPlan(fixed);

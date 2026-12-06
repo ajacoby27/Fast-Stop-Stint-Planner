@@ -220,6 +220,7 @@ const en: Dict = {
   fuelAddCol: "Fuel to add",
   fuelAddReset: "Use calculated amount",
   fuelAddClearAll: "Clear fuel overrides",
+  fuelAtStart: "Fuel at start",
 };
 
 const fr: Dict = {
@@ -417,6 +418,7 @@ const fr: Dict = {
   fuelAddCol: "Carburant à ajouter",
   fuelAddReset: "Utiliser la valeur calculée",
   fuelAddClearAll: "Effacer les quantités saisies",
+  fuelAtStart: "Carburant au départ",
 };
 
 const pt: Dict = {
@@ -614,6 +616,7 @@ const pt: Dict = {
   fuelAddCol: "Combustível a adicionar",
   fuelAddReset: "Usar valor calculado",
   fuelAddClearAll: "Limpar valores de combustível",
+  fuelAtStart: "Combustível na largada",
 };
 
 const de: Dict = {
@@ -811,6 +814,7 @@ const de: Dict = {
   fuelAddCol: "Nachtanken",
   fuelAddReset: "Berechneten Wert verwenden",
   fuelAddClearAll: "Eingegebene Tankmengen löschen",
+  fuelAtStart: "Sprit beim Start",
 };
 
 const es: Dict = {
@@ -1008,6 +1012,7 @@ const es: Dict = {
   fuelAddCol: "Combustible a añadir",
   fuelAddReset: "Usar valor calculado",
   fuelAddClearAll: "Borrar cantidades introducidas",
+  fuelAtStart: "Combustible en la salida",
 };
 
 const MESSAGES: Record<Lang, Dict> = { en, fr, pt, de, es };
