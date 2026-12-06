@@ -12,7 +12,7 @@ function toAuth(s: Session): DesktopAuth {
   return {
     accessToken: s.access_token,
     userId: s.user.id,
-    driverName: typeof name === "string" && name ? name : null,
+    driverName: typeof name === "string" && name ? name : s.user.email?.split("@")[0] || null,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!,
     supabaseKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   };

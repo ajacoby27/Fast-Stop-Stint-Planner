@@ -44,9 +44,15 @@ export default function PitWall({ teamId, plans }: Props) {
 
   const runs = useMemo(() => {
     const p = plans.find((x) => x.id === planId);
-    return p ? planFromState(p.data).runs : null;
+    if (!p) return null;
+    try {
+      return planFromState(p.data).runs;
+    } catch {
+      return null;
+    }
   }, [plans, planId]);
 
+  const lastRun = runs && runs.length > 0 ? Math.max(...runs.map((r) => r.run)) : null;
   const unit = gal ? "gal" : "L";
   const vol = (l: number | null, d = 1) => (l === null ? "—" : (gal ? litersToGallons(l) : l).toFixed(d));
   const num = (n: number | null, d = 1) => (n === null ? "—" : n.toFixed(d));
@@ -63,7 +69,11 @@ export default function PitWall({ teamId, plans }: Props) {
     <div>
       {conn !== "SUBSCRIBED" && (
         <p className="mb-4 rounded bg-neutral-900 px-3 py-2 text-sm text-amber-300">
-          {conn === "CONNECTING" || conn === "JOINING" ? t("pwConnecting") : t("pwUnavailable")}
+          {conn === "CHANNEL_ERROR"
+            ? t("pwUnavailable")
+            : conn === "TIMED_OUT" || conn === "CLOSED"
+              ? t("pwReconnecting")
+              : t("pwConnecting")}
         </p>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-4">
@@ -126,13 +136,15 @@ export default function PitWall({ teamId, plans }: Props) {
                 {check && (
                   <div className="mt-3 space-y-1 border-t border-neutral-800 pt-3 text-sm">
                     <div className="text-neutral-300">
-                      {fill(t("pwStopAfter"), { lap: check.plannedEndLap, n: check.lapsToPlannedStop })}
+                      {check.run === lastRun
+                        ? fill(t("pwFinishAt"), { n: check.plannedEndLap })
+                        : fill(t("pwStopAfter"), { lap: check.plannedEndLap, n: check.lapsToPlannedStop })}
                     </div>
                     {check.spareLaps !== null && (
                       <div className={check.spareLaps >= 0 ? "font-medium text-emerald-400" : "font-medium text-red-400"}>
                         {check.spareLaps >= 0
                           ? fill(t("pwSpare"), { n: check.spareLaps.toFixed(1) })
-                          : fill(t("pwShort"), { n: Math.abs(check.spareLaps).toFixed(1) })}
+                          : fill(t("pwShort"), { n: "−" + Math.abs(check.spareLaps).toFixed(1) })}
                       </div>
                     )}
                     {check.burnDeltaL !== null && (

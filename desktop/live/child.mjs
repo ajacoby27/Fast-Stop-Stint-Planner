@@ -2,8 +2,7 @@
 // Reads live iRacing telemetry (1 Hz) and broadcasts a fuel frame (every 2 s
 // while on track) on the team's private Realtime channel "pitwall:<teamId>".
 import { createClient } from '@supabase/supabase-js';
-import { IRSDK, VARS, SESSION_DATA_KEYS } from '@emiliosp/node-iracing-sdk';
-import { freshStint, step } from './frame.js';
+import { freshStint, step, lapsRemainForRace } from './frame.js';
 
 const TICK_MS = 1000;
 const SEND_MS = 2000;
@@ -23,6 +22,12 @@ process.on('uncaughtException', (e) => {
   process.exit(1);
 });
 process.on('unhandledRejection', (e) => log('unhandledRejection: ' + ((e && e.stack) || e)));
+
+// iRacing SDK is loaded dynamically (after the handlers above) so a load failure is logged, not silent.
+let IRSDK = null;
+let VARS = null;
+let SESSION_DATA_KEYS = null;
+let sdkFailed = false;
 
 let auth = null;
 let settings = { enabled: true, teamId: null, shareLive: true };
@@ -114,24 +119,6 @@ function detectSessionType() {
   }
 }
 
-function lapsRemainForSession(sessionType) {
-  if (sessionType !== 'race') return null;
-  try {
-    const lapsRemEx = ir.get(VARS.SESSION_LAPS_REMAIN_EX);
-    if (lapsRemEx && typeof lapsRemEx[0] === 'number' && lapsRemEx[0] > 0 && Number.isFinite(lapsRemEx[0])) {
-      return Math.floor(lapsRemEx[0]);
-    }
-    const timeRem = ir.get(VARS.SESSION_TIME_REMAIN);
-    const lastLap = ir.get(VARS.LAP_LAST_LAP_TIME);
-    if (timeRem && lastLap && typeof timeRem[0] === 'number' && timeRem[0] > 0 && typeof lastLap[0] === 'number' && lastLap[0] > 0) {
-      return timeRem[0] / lastLap[0];
-    }
-  } catch (_) {
-    // noop
-  }
-  return null;
-}
-
 const num0 = (arr) => (arr && typeof arr[0] === 'number' ? arr[0] : null);
 
 function readMeta(key) {
@@ -155,7 +142,7 @@ function readMeta(key) {
 function send(frame, force) {
   const now = Date.now();
   if (!force && now - lastSend < SEND_MS) return;
-  if (!(settings.shareLive && settings.enabled && settings.teamId && auth && channel && chanStatus === 'SUBSCRIBED')) return;
+  if (!(settings.shareLive && settings.teamId && auth && channel && chanStatus === 'SUBSCRIBED')) return;
   lastSend = now;
   Promise.resolve(channel.send({ type: 'broadcast', event: 'fuel', payload: frame }))
     .then((res) => {
@@ -200,7 +187,7 @@ function goOffline() {
 }
 
 async function connectLoop() {
-  if (connecting || ir || Date.now() - lastConnectTry < RECONNECT_MS) return;
+  if (sdkFailed || connecting || ir || Date.now() - lastConnectTry < RECONNECT_MS) return;
   connecting = true;
   lastConnectTry = Date.now();
   try {
@@ -249,8 +236,12 @@ function tick() {
   }
   readMeta(key);
   const sessionType = detectSessionType();
-  let lapsRemain = lapsRemainForSession(sessionType);
-  if (lapsRemain !== null && (!Number.isFinite(lapsRemain) || lapsRemain >= 10000)) lapsRemain = null;
+  const lapsRemain = lapsRemainForRace({
+    sessionType,
+    lapsRemainEx: num0(ir.get(VARS.SESSION_LAPS_REMAIN_EX)),
+    timeRemainS: num0(ir.get(VARS.SESSION_TIME_REMAIN)),
+    lastLapS: num0(ir.get(VARS.LAP_LAST_LAP_TIME)),
+  });
 
   const r = step(
     stint,
@@ -263,7 +254,16 @@ function tick() {
   send(r.frame, false);
 }
 
+try {
+  const sdk = await import('@emiliosp/node-iracing-sdk');
+  ({ IRSDK, VARS, SESSION_DATA_KEYS } = sdk);
+} catch (e) {
+  sdkFailed = true;
+  log('iRacing SDK failed to load: ' + ((e && e.stack) || e));
+}
+
 setInterval(() => {
+  if (sdkFailed) return;
   try {
     if (!ir) connectLoop().catch((e) => log('connect failed: ' + ((e && e.message) || e)));
     else {

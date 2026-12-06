@@ -70,15 +70,17 @@ export default function UploadSettingsCard({ teams }: { teams: TeamRef[] }) {
           />
           {t("upEnabled")}
         </label>
-        <label className="flex items-center gap-2 py-2 text-neutral-300">
-          <input
-            type="checkbox"
-            className="accent-emerald-500"
-            checked={settings.shareLive}
-            onChange={(e) => void update({ shareLive: e.target.checked })}
-          />
-          {t("pwShare")}
-        </label>
+        {typeof settings.shareLive === "boolean" && (
+          <label className="flex items-center gap-2 py-2 text-neutral-300">
+            <input
+              type="checkbox"
+              className="accent-emerald-500"
+              checked={settings.shareLive}
+              onChange={(e) => void update({ shareLive: e.target.checked })}
+            />
+            {t("pwShare")}
+          </label>
+        )}
         <div className="min-w-0 flex-1">
           <div className="mb-1 text-xs text-neutral-500">{t("upFolder")}</div>
           <div className="flex items-center gap-2">

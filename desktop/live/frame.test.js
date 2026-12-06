@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { step, freshStint } from './frame.js';
+import { step, freshStint, lapsRemainForRace } from './frame.js';
 
 const meta = { userId: 'u1', driverName: 'Ann', car: 'GT3', track: 'Spa' };
 const base = { onPitRoad: false, onTrack: true, sessionType: 'Race', lapsRemainInSession: null };
@@ -68,4 +68,20 @@ test('NaN fuel gives null fuelL and unchanged stint', () => {
   const r = step(s0, { ...base, fuelL: NaN, lapCompleted: 4 }, meta, 2);
   assert.equal(r.frame.fuelL, null);
   assert.equal(r.stint, s0);
+});
+
+test('lapsRemainForRace: lap-limited race uses SessionLapsRemainEx', () => {
+  assert.equal(lapsRemainForRace({ sessionType: 'race', lapsRemainEx: 25, timeRemainS: 0, lastLapS: 0 }), 25);
+  assert.equal(lapsRemainForRace({ sessionType: 'race', lapsRemainEx: 25.9, timeRemainS: 0, lastLapS: 0 }), 25);
+});
+test('lapsRemainForRace: timed race (32767) derives from time and last lap', () => {
+  assert.equal(lapsRemainForRace({ sessionType: 'race', lapsRemainEx: 32767, timeRemainS: 3600, lastLapS: 100 }), 37);
+  assert.equal(lapsRemainForRace({ sessionType: 'race', lapsRemainEx: 32767, timeRemainS: 3000, lastLapS: 100 }), 31);
+});
+test('lapsRemainForRace: null when unknown', () => {
+  assert.equal(lapsRemainForRace({ sessionType: 'race', lapsRemainEx: 32767, timeRemainS: 3600, lastLapS: 0 }), null);
+  assert.equal(lapsRemainForRace({ sessionType: 'practice', lapsRemainEx: 25, timeRemainS: 3600, lastLapS: 100 }), null);
+  assert.equal(lapsRemainForRace({ sessionType: 'race', lapsRemainEx: -1, timeRemainS: -5, lastLapS: 100 }), null);
+  assert.equal(lapsRemainForRace({ sessionType: 'race', lapsRemainEx: NaN, timeRemainS: NaN, lastLapS: NaN }), null);
+  assert.equal(lapsRemainForRace({ sessionType: 'race', lapsRemainEx: null, timeRemainS: null, lastLapS: null }), null);
 });

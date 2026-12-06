@@ -41,3 +41,13 @@ export function step(stint, reading, meta, now) {
   };
   return { stint: next, frame };
 }
+
+const pos = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+
+/** Laps left in a race. iRacing reports SessionLapsRemainEx = 32767 for timed races. */
+export function lapsRemainForRace({ sessionType, lapsRemainEx, timeRemainS, lastLapS }) {
+  if (sessionType !== 'race') return null;
+  if (pos(lapsRemainEx) && lapsRemainEx < 10000) return Math.floor(lapsRemainEx);
+  if (pos(timeRemainS) && pos(lastLapS)) return Math.ceil(timeRemainS / lastLapS) + 1;
+  return null;
+}
