@@ -113,8 +113,13 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
     const rawAdd = input.fuelAddByRun?.[run];
     if (rawAdd !== undefined && pos(rawAdd)) {
       // Run 1: litres in the tank at the start (margin stays in reserve).
-      const x = isStop ? Math.min(rawAdd, usableMax * fpl) : Math.min(rawAdd, input.tankCapacityL);
-      const lf = Math.floor(x / fpl + 1e-9) - (isStop ? 0 : input.fuelMarginLaps);
+      // Stops fill up to the tank volume less the margin (extra over whole laps is a buffer).
+      const x = isStop
+        ? Math.min(rawAdd, Math.max(0, input.tankCapacityL - input.fuelMarginLaps * fpl))
+        : Math.min(rawAdd, input.tankCapacityL);
+      const lf = isStop
+        ? Math.min(Math.floor(x / fpl + 1e-9), usableMax)
+        : Math.floor(x / fpl + 1e-9) - input.fuelMarginLaps;
       if (lf < 1) {
         warnings.push(
           isStop

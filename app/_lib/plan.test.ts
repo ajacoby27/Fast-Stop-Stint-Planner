@@ -154,8 +154,25 @@ describe("buildTeamPlan (fuel to add override)", () => {
   it("clamps an override larger than the tank to the usable tank", () => {
     const plan = buildTeamPlan({ ...fixed, fuelAddByRun: { 2: 500 } });
     expect(plan.runs[1]!.laps).toBe(29);
-    expect(plan.runs[1]!.fuelAddedL).toBeCloseTo(29 * 3, 9);
+    // clamped to tank volume minus margin: 90 - 1*3 = 87 L
+    expect(plan.runs[1]!.fuelAddedL).toBeCloseTo(90 - 1 * 3, 9);
+    expect(plan.runs[1]!.refuelTimeS).toBeCloseTo((90 - 3) / 2.5, 9);
     expect(plan.runs[1]!.fuelOverridden).toBe(true);
+  });
+
+  it("lets a stop fill to the tank even beyond whole laps (buffer)", () => {
+    const fpl = 72 / 22;
+    const plan = buildTeamPlan({
+      ...base,
+      race: { kind: "fixed-lap", laps: 100 },
+      tankCapacityL: 75,
+      baselineFuelPerLapL: fpl,
+      fuelMarginLaps: 0,
+      fuelAddByRun: { 2: 75 },
+    });
+    expect(plan.runs[1]!.laps).toBe(22);
+    expect(plan.runs[1]!.fuelAddedL).toBeCloseTo(75, 9);
+    expect(plan.runs[1]!.refuelTimeS).toBeCloseTo(75 / 2.5, 9);
   });
 
   it("ignores an override below one lap and warns", () => {
