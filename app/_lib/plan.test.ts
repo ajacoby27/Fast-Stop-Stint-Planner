@@ -89,3 +89,59 @@ describe("buildTeamPlan guards", () => {
 
 // keep NO_TYRES referenced so the import is used by the type surface
 void NO_TYRES;
+
+describe("buildTeamPlan (fuel to add override)", () => {
+  const fixed: TeamPlanInput = { ...base, race: { kind: "fixed-lap", laps: 100 } };
+  const fixedBase = buildTeamPlan(fixed);
+
+  it("is unchanged with an empty fuelAddByRun", () => {
+    const plan = buildTeamPlan({ ...base, fuelAddByRun: {} });
+    expect(plan.runs.map((r) => r.laps)).toEqual([29, 29, 29, 2]);
+    expect(plan.runs.every((r) => !r.fuelOverridden)).toBe(true);
+  });
+
+  it("a short fill at stop 1 shortens run 2 and adds runs", () => {
+    const plan = buildTeamPlan({ ...fixed, fuelAddByRun: { 2: 30 } });
+    expect(plan.runs[1]!.laps).toBe(10);
+    expect(plan.runs.length).toBeGreaterThan(fixedBase.runs.length);
+    expect(plan.runs.map((r) => r.fuelOverridden)).toEqual(
+      plan.runs.map((r) => r.run === 2),
+    );
+    expect(plan.runs[1]!.fuelAddedL).toBeCloseTo(30, 9);
+    expect(plan.runs[1]!.refuelTimeS).toBeCloseTo(30 / 2.5, 9);
+    expect(plan.totalLaps).toBe(100);
+  });
+
+  it("clamps an override larger than the tank to the usable tank", () => {
+    const plan = buildTeamPlan({ ...fixed, fuelAddByRun: { 2: 500 } });
+    expect(plan.runs[1]!.laps).toBe(29);
+    expect(plan.runs[1]!.fuelAddedL).toBeCloseTo(29 * 3, 9);
+    expect(plan.runs[1]!.fuelOverridden).toBe(true);
+  });
+
+  it("ignores an override below one lap and warns", () => {
+    const plan = buildTeamPlan({ ...fixed, fuelAddByRun: { 2: 1 } });
+    expect(plan.runs[1]).toEqual({ ...fixedBase.runs[1]!, fuelOverridden: false });
+    expect(plan.warnings.join(" ")).toContain("less than one lap");
+    expect(plan.feasible).toBe(true);
+  });
+
+  it("timed race: a short fill does not end the race early", () => {
+    // Longer race so the extra stop shows up as an extra run.
+    const long: TeamPlanInput = { ...base, race: { kind: "timed", durationS: 12000 } };
+    const baseline = buildTeamPlan(long);
+    const plan = buildTeamPlan({ ...long, fuelAddByRun: { 2: 30 } });
+    expect(plan.runs[1]!.laps).toBe(10);
+    expect(plan.runs.length).toBeGreaterThan(baseline.runs.length);
+    expect(plan.runs[2]).toBeDefined();
+    const last = plan.runs[plan.runs.length - 1]!;
+    const used = last.endS - base.raceStartSecondsOfDay;
+    expect(used).toBeLessThanOrEqual(12000);
+    expect(12000 - used).toBeLessThan(105 * 30);
+  });
+
+  it("timed race: pit time uses X / rate when refuelling dominates", () => {
+    const plan = buildTeamPlan({ ...base, fuelAddByRun: { 2: 30 } });
+    expect(plan.runs[1]!.pitTimeS).toBeCloseTo(25 + 30 / 2.5, 9);
+  });
+});

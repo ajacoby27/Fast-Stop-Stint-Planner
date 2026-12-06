@@ -13,6 +13,8 @@ export interface TeamPlanInput {
   /** Per-run fuel/lap override (liters), for runs whose driver has a target. */
   fuelOverrideByRun: Record<number, number>;
   tyresByRun: Record<number, TyreCorners>;
+  /** Litres the user will add at the stop BEFORE run N (N >= 2). */
+  fuelAddByRun?: Record<number, number>;
 }
 
 export interface RunPlan {
@@ -22,6 +24,8 @@ export interface RunPlan {
   endLap: number;
   fuelPerLapL: number;
   fuelAddedL: number;
+  /** True when fuelAddedL is a user override rather than calculated. */
+  fuelOverridden: boolean;
   refuelTimeS: number;
   tyreTimeS: number;
   pitTimeS: number;
@@ -91,6 +95,7 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
   let totalFuelL = 0;
   const age: Record<(typeof CORNERS)[number], number> = { LF: 0, RF: 0, LR: 0, RR: 0 };
   let completed = false;
+  const warnings: string[] = [];
 
   for (let run = 1; run <= 500; run++) {
     const override = input.fuelOverrideByRun[run];
@@ -100,34 +105,52 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
     const corners = isStop ? input.tyresByRun[run] ?? NO_TYRES : NO_TYRES;
     const tTime = isStop ? tyreTimeS(corners, input.tyreSetChangeS) : 0;
 
+    // User-chosen fill for this stop (litres), clamped to the usable tank.
+    let addX: number | null = null;
+    let lapsFromFuel = 0;
+    const rawAdd = isStop ? input.fuelAddByRun?.[run] : undefined;
+    if (rawAdd !== undefined && pos(rawAdd)) {
+      const x = Math.min(rawAdd, usableMax * fpl);
+      const lf = Math.floor(x / fpl + 1e-9);
+      if (lf < 1) {
+        warnings.push(`Fuel to add at stop ${run - 1} is less than one lap — ignored.`);
+      } else {
+        addX = x;
+        lapsFromFuel = lf;
+      }
+    }
+    const capLaps = addX !== null ? lapsFromFuel : usableMax;
+
     let laps: number;
+    let lapsFit = Infinity;
     if (timed) {
       // Size the stop with a FULL-stint refuel estimate. This is deliberately
       // pessimistic for the final (shorter) stint — it can drop ~1 lap at the
       // boundary, matching the conservative uniform engine. Do not "fix" this
       // without updating the pinned baseline [29,29,29,2] test.
-      const refuelEst = isStop ? (usableMax * fpl) / rate : 0;
+      const refuelEst = isStop ? (addX !== null ? addX : usableMax * fpl) / rate : 0;
       const pitEst = isStop ? input.pitLaneTransitS + Math.max(refuelEst, tTime) : 0;
       const remaining = durationS - clock - pitEst;
       if (remaining <= 0) {
         completed = true;
         break;
       }
-      const lapsFit = Math.floor(remaining / input.lapTimeS);
+      lapsFit = Math.floor(remaining / input.lapTimeS);
       if (lapsFit < 1) {
         completed = true;
         break;
       }
-      laps = Math.min(usableMax, lapsFit);
+      laps = Math.min(capLaps, lapsFit);
     } else {
       if (lapsLeft < 1) {
         completed = true;
         break;
       }
-      laps = Math.min(usableMax, lapsLeft);
+      laps = Math.min(capLaps, lapsLeft);
     }
 
-    const refuelTimeS = isStop ? (laps * fpl) / rate : 0;
+    const addedL = !isStop ? 0 : addX !== null && laps === lapsFromFuel ? addX : laps * fpl;
+    const refuelTimeS = isStop ? addedL / rate : 0;
     const pitTimeS = isStop ? input.pitLaneTransitS + Math.max(refuelTimeS, tTime) : 0;
 
     if (isStop) {
@@ -149,7 +172,8 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
       startLap: lapCursor,
       endLap: lapCursor + laps - 1,
       fuelPerLapL: fpl,
-      fuelAddedL: isStop ? laps * fpl : 0,
+      fuelAddedL: addedL,
+      fuelOverridden: addX !== null,
       refuelTimeS,
       tyreTimeS: tTime,
       pitTimeS,
@@ -164,7 +188,7 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
     lapCursor += laps;
     if (!timed) lapsLeft -= laps;
 
-    if (timed && laps < usableMax) {
+    if (timed && lapsFit < capLaps) {
       completed = true;
       break; // time-limited final stint
     }
@@ -198,6 +222,6 @@ export function buildTeamPlan(input: TeamPlanInput): TeamPlan {
     totalPitTimeS: runs.reduce((s, r) => s + r.pitTimeS, 0),
     estDurationS,
     feasible: true,
-    warnings: [],
+    warnings,
   };
 }

@@ -46,6 +46,7 @@ export default function Planner({
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [driverByRun, setDriverByRun] = useState<Record<number, string>>({});
   const [tyresByRun, setTyresByRun] = useState<Record<number, TyreCorners>>({});
+  const [fuelAddByRun, setFuelAddByRun] = useState<Record<number, number>>({});
   const [startTime, setStartTime] = useState(initialStartTime || "14:00");
   const [timezone, setTimezone] = useState(() => {
     try {
@@ -84,8 +85,9 @@ export default function Planner({
         raceStartSecondsOfDay: timeToSecondsOfDay(startTime),
         fuelOverrideByRun,
         tyresByRun,
+        fuelAddByRun,
       }),
-    [input, form.tyreSetChange, startTime, fuelOverrideByRun, tyresByRun],
+    [input, form.tyreSetChange, startTime, fuelOverrideByRun, tyresByRun, fuelAddByRun],
   );
 
   const zones = useMemo(timeZones, []);
@@ -104,17 +106,35 @@ export default function Planner({
       return { ...prev, [run]: { ...current, [corner]: !current[corner] } };
     });
 
+  const onSetFuelAdd = (run: number, displayValue: number) =>
+    setFuelAddByRun((prev) => {
+      const next = { ...prev };
+      if (!Number.isFinite(displayValue) || displayValue <= 0) {
+        delete next[run];
+      } else {
+        next[run] = units === "gallons" ? gallonsToLiters(displayValue) : displayValue;
+      }
+      return next;
+    });
+  const onClearFuelAdd = (run: number) =>
+    setFuelAddByRun((prev) => {
+      const next = { ...prev };
+      delete next[run];
+      return next;
+    });
+
   const loadState = (s: PlannerState) => {
     setForm(s.form);
     setUnits(s.units);
     setDrivers(s.drivers);
     setDriverByRun(s.driverByRun);
     setTyresByRun(s.tyresByRun);
+    setFuelAddByRun(s.fuelAddByRun ?? {});
     setStartTime(s.startTime);
     setTimezone(s.timezone);
   };
 
-  const currentState: PlannerState = { form, units, drivers, driverByRun, tyresByRun, startTime, timezone };
+  const currentState: PlannerState = { form, units, drivers, driverByRun, tyresByRun, startTime, timezone, fuelAddByRun };
 
   const fieldClass =
     "rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-sm text-neutral-100 focus:outline-none focus:border-emerald-500";
@@ -191,6 +211,9 @@ export default function Planner({
           driverByRun={driverByRun}
           tyresByRun={tyresByRun}
           hour12={hour12}
+          units={units}
+          onSetFuelAdd={onSetFuelAdd}
+          onClearFuelAdd={onClearFuelAdd}
           onAssign={onAssign}
           onToggleTyre={onToggleTyre}
         />

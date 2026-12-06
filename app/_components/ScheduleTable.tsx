@@ -5,7 +5,10 @@ import type { Driver } from "@/app/_lib/drivers";
 import { readableTextColor } from "@/app/_lib/drivers";
 import type { TyreCorners } from "@/app/_lib/tyres";
 import { NO_TYRES } from "@/app/_lib/tyres";
-import { formatHMS, formatClock } from "@/app/_lib/format";
+import { formatHMS, formatClock, fuelUnitLabel } from "@/app/_lib/format";
+import type { Units } from "@/app/_lib/form";
+import { litersToGallons } from "@/src/calc/units";
+import { useEffect, useState } from "react";
 import { useT } from "@/app/_components/LanguageProvider";
 
 interface Props {
@@ -14,11 +17,75 @@ interface Props {
   driverByRun: Record<number, string>;
   tyresByRun: Record<number, TyreCorners>;
   hour12: boolean;
+  units: Units;
+  onSetFuelAdd: (run: number, displayValue: number) => void;
+  onClearFuelAdd: (run: number) => void;
   onAssign: (run: number, driverId: string) => void;
   onToggleTyre: (run: number, corner: keyof TyreCorners) => void;
 }
 
 const CORNERS: (keyof TyreCorners)[] = ["LF", "RF", "LR", "RR"];
+
+function FuelAddCell({
+  run,
+  overridden,
+  liters,
+  units,
+  onSet,
+  onClear,
+}: {
+  run: number;
+  overridden: boolean;
+  liters: number;
+  units: Units;
+  onSet: (run: number, displayValue: number) => void;
+  onClear: (run: number) => void;
+}) {
+  const t = useT();
+  const shown = String(Math.ceil((units === "gallons" ? litersToGallons(liters) : liters) * 10 - 1e-9) / 10);
+  const [draft, setDraft] = useState(shown);
+  useEffect(() => setDraft(shown), [shown]);
+  const commit = () => {
+    if (draft === shown) return;
+    const n = Number(draft);
+    if (draft.trim() === "" || !Number.isFinite(n) || n <= 0) {
+      setDraft(shown);
+      onClear(run);
+      return;
+    }
+    onSet(run, n);
+  };
+  return (
+    <div className="flex items-center gap-1">
+      <input
+        type="number"
+        step="0.1"
+        min="0"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        className={`w-20 rounded border bg-neutral-800 px-2 py-1 text-sm ${
+          overridden ? "border-amber-500 text-amber-300" : "border-neutral-700 text-neutral-100"
+        }`}
+      />
+      <span className="text-xs text-neutral-500">{fuelUnitLabel(units)}</span>
+      {overridden && (
+        <button
+          type="button"
+          title={t("fuelAddReset")}
+          aria-label={t("fuelAddReset")}
+          onClick={() => onClear(run)}
+          className="px-1 text-amber-300 hover:text-amber-100"
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function ScheduleTable({
   runs,
@@ -26,6 +93,9 @@ export default function ScheduleTable({
   driverByRun,
   tyresByRun,
   hour12,
+  units,
+  onSetFuelAdd,
+  onClearFuelAdd,
   onAssign,
   onToggleTyre,
 }: Props) {
@@ -42,6 +112,7 @@ export default function ScheduleTable({
           <tr className="border-b border-neutral-800">
             <th className="py-1 pr-3">{t("runNum")}</th>
             <th className="py-1 pr-3">{t("pitTimeCol")}</th>
+            <th className="py-1 pr-3">{t("fuelAddCol")}</th>
             <th className="py-1 pr-3">{t("startCol")}</th>
             <th className="py-1 pr-3">{t("endCol")}</th>
             <th className="py-1 pr-3">{t("timeRemaining")}</th>
@@ -61,6 +132,20 @@ export default function ScheduleTable({
               <tr key={r.run} className="border-b border-neutral-900">
                 <td className="py-1 pr-3">{r.run}</td>
                 <td className="py-1 pr-3">{formatHMS(r.pitTimeS)}</td>
+                <td className="py-1 pr-3">
+                  {r.run === 1 ? (
+                    <span className="text-neutral-600">—</span>
+                  ) : (
+                    <FuelAddCell
+                      run={r.run}
+                      overridden={r.fuelOverridden}
+                      liters={r.fuelAddedL}
+                      units={units}
+                      onSet={onSetFuelAdd}
+                      onClear={onClearFuelAdd}
+                    />
+                  )}
+                </td>
                 <td className="py-1 pr-3">{formatClock(r.startS, hour12)}</td>
                 <td className="py-1 pr-3">{formatClock(r.endS, hour12)}</td>
                 <td className="py-1 pr-3 text-emerald-400">{formatHMS(r.timeRemainingS)}</td>

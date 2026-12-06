@@ -11,4 +11,6 @@ export interface PlannerState {
   tyresByRun: Record<number, TyreCorners>;
   startTime: string;
   timezone: string;
+  /** Litres to add at the stop before run N, user-overridden. Optional: old saves lack it. */
+  fuelAddByRun?: Record<number, number>;
 }
