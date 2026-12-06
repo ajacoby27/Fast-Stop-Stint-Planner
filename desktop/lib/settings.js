@@ -1,7 +1,7 @@
 // desktop/lib/settings.js — upload settings for this PC (pure, tested).
 import path from 'node:path';
 
-export const DEFAULT_SETTINGS = Object.freeze({ enabled: true, teamId: null, teamName: null, telemetryDir: null });
+export const DEFAULT_SETTINGS = Object.freeze({ enabled: true, teamId: null, teamName: null, telemetryDir: null, shareLive: true });
 
 const isNullableString = (v) => v === null || typeof v === 'string';
 
@@ -13,6 +13,7 @@ export function mergeSettings(current, patch) {
     if (isNullableString(src.teamId)) out.teamId = src.teamId;
     if (isNullableString(src.teamName)) out.teamName = src.teamName;
     if (isNullableString(src.telemetryDir)) out.telemetryDir = src.telemetryDir;
+    if (typeof src.shareLive === 'boolean') out.shareLive = src.shareLive;
   }
   return out;
 }

@@ -22,6 +22,8 @@ let settings = null;
 let win = null;
 let tray = null;
 let child = null;
+let liveChild = null;
+let liveRestarts = 0;
 let quitting = false;
 let lastAuth = null;
 let lastStatus = { state: 'signed-out', teamName: null, lastUploadAt: null, queued: 0, message: null };
@@ -56,8 +58,14 @@ function effectiveSettings() {
   return { ...settings, telemetryDir: settingsLib.resolveTelemetryDir(settings, app.getPath('home'), isDir, app.getPath('documents')) };
 }
 
+function liveSettings() {
+  return { enabled: settings.enabled, teamId: settings.teamId, shareLive: settings.shareLive };
+}
+
 function sendToChild(msg) {
   if (child) child.postMessage(msg);
+  if (liveChild && (msg.type === 'auth' || msg.type === 'clear-auth')) liveChild.postMessage(msg);
+  if (liveChild && msg.type === 'settings') liveChild.postMessage({ type: 'settings', settings: liveSettings() });
 }
 
 let restarts = 0;
@@ -100,6 +108,29 @@ function startUploader() {
   });
   sendToChild({ type: 'settings', settings: effectiveSettings() });
   if (lastAuth) sendToChild({ type: 'auth', auth: lastAuth });
+}
+
+function startLive() {
+  liveChild = utilityProcess.fork(path.join(__dirname, 'live', 'child.mjs'), [], { serviceName: 'Fast Stop live fuel' });
+  const me = liveChild;
+  me.on('message', (m) => {
+    if (m && m.type === 'log' && typeof m.line === 'string') {
+      liveRestarts = 0;
+      appendLog(m.line);
+    }
+  });
+  me.on('exit', (code) => {
+    if (liveChild === me) liveChild = null;
+    if (quitting) return;
+    appendLog('[live] process exited unexpectedly (code ' + code + ')');
+    const delay = Math.min(5000 * 2 ** liveRestarts, 5 * 60 * 1000);
+    liveRestarts += 1;
+    setTimeout(() => {
+      if (!quitting && !liveChild) startLive();
+    }, delay);
+  });
+  me.postMessage({ type: 'settings', settings: liveSettings() });
+  if (lastAuth) me.postMessage({ type: 'auth', auth: lastAuth });
 }
 
 function fromSite(event) {
@@ -262,6 +293,7 @@ app.on('session-end', () => {
 app.on('before-quit', () => {
   quitting = true;
   if (child) child.kill();
+  if (liveChild) liveChild.kill();
 });
 
 app.whenReady().then(async () => {
@@ -271,5 +303,6 @@ app.whenReady().then(async () => {
   if (!SMOKE) {
     buildTray();
     startUploader();
+    startLive();
   }
 });

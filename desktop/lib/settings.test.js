@@ -4,13 +4,13 @@ import path from 'node:path';
 import { DEFAULT_SETTINGS, mergeSettings, telemetryCandidates, resolveTelemetryDir } from './settings.js';
 
 test('defaults: uploading on, no team, folder auto-detected', () => {
-  assert.deepEqual(DEFAULT_SETTINGS, { enabled: true, teamId: null, teamName: null, telemetryDir: null });
+  assert.deepEqual(DEFAULT_SETTINGS, { enabled: true, teamId: null, teamName: null, telemetryDir: null, shareLive: true });
 });
 
 test('mergeSettings keeps valid fields and ignores wrong types and unknown keys', () => {
-  const s = mergeSettings(DEFAULT_SETTINGS, { enabled: false, teamId: 'T', teamName: 'Team', telemetryDir: 'D:\tel', extra: 1 });
-  assert.deepEqual(s, { enabled: false, teamId: 'T', teamName: 'Team', telemetryDir: 'D:\tel' });
-  assert.deepEqual(mergeSettings(s, { enabled: 'yes', teamId: 5, telemetryDir: {} }), s);
+  const s = mergeSettings(DEFAULT_SETTINGS, { enabled: false, teamId: 'T', teamName: 'Team', telemetryDir: 'D:	el', shareLive: false, extra: 1 });
+  assert.deepEqual(s, { enabled: false, teamId: 'T', teamName: 'Team', telemetryDir: 'D:	el', shareLive: false });
+  assert.deepEqual(mergeSettings(s, { enabled: 'yes', teamId: 5, telemetryDir: {}, shareLive: 'no' }), s);
   assert.deepEqual(mergeSettings(s, { teamId: null, teamName: null }), { ...s, teamId: null, teamName: null });
   assert.deepEqual(mergeSettings(null, undefined), DEFAULT_SETTINGS);
 });
