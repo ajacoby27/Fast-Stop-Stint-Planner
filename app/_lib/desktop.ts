@@ -13,6 +13,7 @@ export interface UploaderStatus {
 
 export interface UploadSettings {
   enabled: boolean;
+  shareLive: boolean;
   teamId: string | null;
   teamName: string | null;
   telemetryDir: string | null;

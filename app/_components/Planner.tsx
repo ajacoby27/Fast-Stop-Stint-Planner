@@ -2,10 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { defaultFormState, buildPlanInput, convertFormFuelUnits, type FormState, type Units } from "@/app/_lib/form";
+import { defaultFormState, convertFormFuelUnits, type FormState, type Units } from "@/app/_lib/form";
 import { segButtonClass, formatHMS, formatBigDuration } from "@/app/_lib/format";
 import { gallonsToLiters } from "@/src/calc/units";
-import { buildTeamPlan } from "@/app/_lib/plan";
 import { convertDriverFuelUnits, type Driver } from "@/app/_lib/drivers";
 import type { TyreCorners } from "@/app/_lib/tyres";
 import PlannerForm from "@/app/_components/PlannerForm";
@@ -13,13 +12,8 @@ import ResultsPanel from "@/app/_components/ResultsPanel";
 import DriversRoster from "@/app/_components/DriversRoster";
 import ScheduleTable from "@/app/_components/ScheduleTable";
 import PlansPanel from "@/app/_components/PlansPanel";
-import type { PlannerState } from "@/app/_lib/plannerState";
+import { planFromState, type PlannerState } from "@/app/_lib/plannerState";
 import { useT } from "@/app/_components/LanguageProvider";
-
-function timeToSecondsOfDay(hhmm: string): number {
-  const [h, m] = hhmm.split(":");
-  return (Number(h) || 0) * 3600 + (Number(m) || 0) * 60;
-}
 
 function timeZones(): string[] {
   const intl = Intl as unknown as { supportedValuesOf?: (k: string) => string[] };
@@ -57,37 +51,9 @@ export default function Planner({
   });
   const [hour12, setHour12] = useState(false);
 
-  const input = useMemo(() => buildPlanInput(form, units), [form, units]);
-
-  const fuelOverrideByRun = useMemo(() => {
-    const map: Record<number, number> = {};
-    for (const [runStr, driverId] of Object.entries(driverByRun)) {
-      const d = drivers.find((x) => x.id === driverId);
-      if (!d) continue;
-      const n = Number(d.fuelTarget);
-      if (d.fuelTarget.trim() === "" || !(Number.isFinite(n) && n > 0)) continue;
-      map[Number(runStr)] = units === "gallons" ? gallonsToLiters(n) : n;
-    }
-    return map;
-  }, [driverByRun, drivers, units]);
-
   const plan = useMemo(
-    () =>
-      buildTeamPlan({
-        race: input.race,
-        lapTimeS: input.lapTimeS,
-        baselineFuelPerLapL: input.fuelPerLapL,
-        tankCapacityL: input.tankCapacityL,
-        fuelMarginLaps: input.fuelMarginLaps,
-        refuelRateLps: input.refuelRateLps,
-        pitLaneTransitS: input.pitLaneTransitS,
-        tyreSetChangeS: Number(form.tyreSetChange),
-        raceStartSecondsOfDay: timeToSecondsOfDay(startTime),
-        fuelOverrideByRun,
-        tyresByRun,
-        fuelAddByRun,
-      }),
-    [input, form.tyreSetChange, startTime, fuelOverrideByRun, tyresByRun, fuelAddByRun],
+    () => planFromState({ form, units, drivers, driverByRun, tyresByRun, startTime, timezone, fuelAddByRun }),
+    [form, units, drivers, driverByRun, tyresByRun, startTime, timezone, fuelAddByRun],
   );
 
   const zones = useMemo(timeZones, []);
